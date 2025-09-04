@@ -1,4 +1,4 @@
-use crate::{position::Position, tree_manager::{TreeManager, ROOT_ID}};
+use crate::{position::Position, tree::{Tree, ROOT_ID}};
 
 pub struct PositionManager {
     pub current_pos: Position,
@@ -9,7 +9,7 @@ impl PositionManager {
             current_pos: initial_pos,
         }
     }
-    pub fn move_to_position(&mut self, tree: &TreeManager, direction: Direction) {
+    pub fn move_to_position(&mut self, tree: &Tree, direction: Direction) {
         let flat_list = tree.item_to_flat_list(ROOT_ID);
         let curr_item_index = flat_list
             .iter()

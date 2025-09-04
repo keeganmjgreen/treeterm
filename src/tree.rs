@@ -6,20 +6,20 @@ use crate::position::Position;
 
 pub const ROOT_ID: ItemId = 0;
 
-pub struct TreeManager {
+pub struct Tree {
     parent_relationships: HashMap<ItemId, ItemId>,
     child_relationships: HashMap<ItemId, Vec<ItemId>>,
     items: HashMap<ItemId, Item>,
 }
-impl TreeManager {
+impl Tree {
     pub fn new() -> Self {
-        let mut tree_mgr = Self {
+        let mut tree = Self {
             items: HashMap::new(),
             parent_relationships: HashMap::new(),
             child_relationships: HashMap::new(),
         };
-        tree_mgr.child_relationships.insert(ROOT_ID, Vec::new());
-        return tree_mgr;
+        tree.child_relationships.insert(ROOT_ID, Vec::new());
+        return tree;
     }
     pub fn add_item(&mut self, item: Item, parent_id: ItemId) {
         self.parent_relationships.insert(item.id, parent_id);
