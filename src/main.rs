@@ -38,7 +38,7 @@ fn main() -> io::Result<()> {
         let _ = stdout()
             .queue(Clear(ClearType::All))
             .unwrap()
-            .queue(Print(tree_mgr.to_string(&current_pos)));
+            .queue(Print(tree_mgr.item_to_string(ROOT_ID, &current_pos)));
     }
 
     redraw(&tree_mgr, &pos_mgr.current_pos);

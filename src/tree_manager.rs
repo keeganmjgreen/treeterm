@@ -30,10 +30,7 @@ impl TreeManager {
         self.child_relationships.insert(item.id, Vec::new());
         self.items.insert(item.id, item);
     }
-    pub fn to_flat_list(&self) -> Vec<ItemId> {
-        return self.item_to_flat_list(ROOT_ID);
-    }
-    fn item_to_flat_list(&self, item_id: ItemId) -> Vec<ItemId> {
+    pub fn item_to_flat_list(&self, item_id: ItemId) -> Vec<ItemId> {
         let child_ids = self.child_relationships.get(&item_id).unwrap();
         let child_flat_lists = child_ids
             .iter()
@@ -43,15 +40,19 @@ impl TreeManager {
         flat_list.insert(0, item_id);
         return flat_list;
     }
-    pub fn to_string(&self, current_pos: &Position) -> String {
-        let ancestor_ids = self.child_relationships.get(&ROOT_ID).unwrap();
-        let ancestor_strings: Vec<_> = ancestor_ids
-            .iter()
-            .map(|&ancestor_id| self.item_to_string(ancestor_id, 1, &current_pos))
-            .collect();
-        return ancestor_strings.join("");
+    pub fn item_to_string(&self, item_id: ItemId, current_pos: &Position) -> String {
+        if item_id == ROOT_ID {
+            let ancestor_ids = self.child_relationships.get(&item_id).unwrap();
+            let ancestor_strings: Vec<_> = ancestor_ids
+                .iter()
+                .map(|&ancestor_id| self._item_to_string(ancestor_id, 1, &current_pos))
+                .collect();
+            return ancestor_strings.join("");
+        } else {
+            return self._item_to_string(item_id, 0, current_pos);
+        }
     }
-    fn item_to_string(
+    fn _item_to_string(
         &self,
         item_id: ItemId,
         indent_level: usize,
@@ -67,12 +68,14 @@ impl TreeManager {
                 format!(
                     "{}{}",
                     indent,
-                    self.item_to_string(child_id, indent_level + 1, current_pos)
+                    self._item_to_string(child_id, indent_level + 1, current_pos)
                 )
             })
             .collect();
         let children_string = child_strings.join("");
-        let bullet = if (child_ids.len() > 0) & !item.expanded {
+        let bullet = if (indent_level == 0) & (item_id != ROOT_ID) {
+            "^"
+        } else if (child_ids.len() > 0) & !item.expanded {
             "+"
         } else {
             "-"
