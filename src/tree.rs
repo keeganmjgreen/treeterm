@@ -7,9 +7,9 @@ use crate::navigation::Position;
 pub const ROOT_ID: ItemId = 0;
 
 pub struct Tree {
+    items: HashMap<ItemId, Item>,
     parent_relationships: HashMap<ItemId, ItemId>,
     child_relationships: HashMap<ItemId, Vec<ItemId>>,
-    items: HashMap<ItemId, Item>,
 }
 impl Tree {
     pub fn new() -> Self {
