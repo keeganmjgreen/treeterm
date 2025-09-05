@@ -24,8 +24,8 @@ impl Manager {
             breadcrumbs,
         }
     }
-    pub fn add_item(&mut self, item: Item, parent_id: ItemId) {
-        self.tree.add_item(item, parent_id);
+    pub fn add_item(&mut self, item: Item, item_id: ItemId, parent_id: ItemId) {
+        self.tree.add_item(item, item_id, parent_id);
     }
     pub fn redraw(&self) {
         let _ = stdout().queue(Clear(ClearType::All)).unwrap().queue(Print(

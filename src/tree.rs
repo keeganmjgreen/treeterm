@@ -21,14 +21,14 @@ impl Tree {
         tree.child_relationships.insert(ROOT_ID, Vec::new());
         return tree;
     }
-    pub fn add_item(&mut self, item: Item, parent_id: ItemId) {
-        self.parent_relationships.insert(item.id, parent_id);
+    pub fn add_item(&mut self, item: Item, item_id: ItemId, parent_id: ItemId) {
+        self.items.insert(item_id, item);
+        self.parent_relationships.insert(item_id, parent_id);
         self.child_relationships
             .get_mut(&parent_id)
             .unwrap()
-            .push(item.id);
-        self.child_relationships.insert(item.id, Vec::new());
-        self.items.insert(item.id, item);
+            .push(item_id);
+        self.child_relationships.insert(item_id, Vec::new());
     }
     pub fn item_to_flat_list(&self, item_id: ItemId) -> Vec<ItemId> {
         let child_ids = self.child_relationships.get(&item_id).unwrap();
