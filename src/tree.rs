@@ -32,12 +32,15 @@ impl Tree {
     }
     pub fn item_to_flat_list(&self, item_id: ItemId) -> Vec<ItemId> {
         let child_ids = self.child_relationships.get(&item_id).unwrap();
-        let child_flat_lists = child_ids
-            .iter()
-            .filter(|&child_id| self.items.get(child_id).unwrap().expanded)
-            .map(|&child_id| self.item_to_flat_list(child_id));
-        let mut flat_list: Vec<_> = child_flat_lists.flatten().collect();
+        let mut flat_list = Vec::new();
         flat_list.insert(0, item_id);
+        if (item_id == ROOT_ID) || !self.items.get(&item_id).unwrap().folded {
+            let child_flat_lists = child_ids
+                .iter()
+                .map(|&child_id| self.item_to_flat_list(child_id));
+            let children_flat_list: Vec<_> = child_flat_lists.flatten().collect();
+            flat_list.extend(children_flat_list);
+        }
         return flat_list;
     }
     pub fn item_to_string(&self, item_id: ItemId, current_pos: &Position) -> String {
