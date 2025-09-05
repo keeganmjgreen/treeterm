@@ -7,32 +7,34 @@ use std::io::stdout;
 
 use crate::{
     item::{Item, ItemId},
-    position::Position,
+    navigation::{Breadcrumbs, Position},
     tree::{ROOT_ID, Tree},
 };
 
 pub struct Manager {
     tree: Tree,
     current_pos: Position,
+    breadcrumbs: Breadcrumbs,
 }
 impl Manager {
-    pub fn new(initial_pos: Position) -> Self {
+    pub fn new(initial_pos: Position, breadcrumbs: Breadcrumbs) -> Self {
         Self {
             tree: Tree::new(),
             current_pos: initial_pos,
+            breadcrumbs,
         }
     }
     pub fn add_item(&mut self, item: Item, parent_id: ItemId) {
         self.tree.add_item(item, parent_id);
     }
     pub fn redraw(&self) {
-        let _ = stdout()
-            .queue(Clear(ClearType::All))
-            .unwrap()
-            .queue(Print(self.tree.item_to_string(ROOT_ID, &self.current_pos)));
+        let _ = stdout().queue(Clear(ClearType::All)).unwrap().queue(Print(
+            self.tree
+                .item_to_string(self.breadcrumbs.tip(), &self.current_pos),
+        ));
     }
     pub fn move_to_position(&mut self, direction: Direction) {
-        let flat_list = self.tree.item_to_flat_list(ROOT_ID);
+        let flat_list = self.tree.item_to_flat_list(self.breadcrumbs.tip());
         let curr_item_index = flat_list
             .iter()
             .position(|&item_id| item_id == self.current_pos.item_id)
@@ -49,6 +51,17 @@ impl Manager {
             return;
         }
         self.current_pos = Position::new(other_item_id);
+    }
+    pub fn zoom_in(&mut self) {
+        if self.current_pos.item_id != self.breadcrumbs.tip() {
+            self.breadcrumbs.push(self.current_pos.item_id);
+        }
+    }
+    pub fn zoom_out(&mut self) {
+        let new_item_id = self.breadcrumbs.pop();
+        if new_item_id.is_some() {
+            self.current_pos = Position::new(new_item_id.unwrap());
+        }
     }
 }
 

@@ -2,7 +2,7 @@ use std::collections::HashMap;
 
 use crate::item::{Item, ItemId};
 
-use crate::position::Position;
+use crate::navigation::Position;
 
 pub const ROOT_ID: ItemId = 0;
 

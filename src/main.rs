@@ -1,5 +1,5 @@
 use crossterm::{
-    event::{self, Event, KeyCode, KeyEvent, KeyEventKind, poll},
+    event::{self, poll, Event, KeyCode, KeyEvent, KeyEventKind, KeyModifiers},
     terminal::{self},
 };
 use std::{
@@ -8,21 +8,21 @@ use std::{
 };
 
 mod item;
-mod position;
 mod manager;
+mod navigation;
 mod tree;
 
 use crate::{
     item::Item,
-    position::Position,
     manager::{Direction, Manager},
+    navigation::{Breadcrumbs, Position},
     tree::ROOT_ID,
 };
 
 fn main() -> io::Result<()> {
     terminal::enable_raw_mode()?;
 
-    let mut mgr = Manager::new(Position::new(1));
+    let mut mgr = Manager::new(Position::new(1), Breadcrumbs::new());
     mgr.add_item(Item::new(1, "1"), ROOT_ID);
     mgr.add_item(Item::new(2, "1.1"), 1);
     mgr.add_item(Item::new(3, "1.2"), 1);
@@ -49,6 +49,24 @@ fn main() -> io::Result<()> {
             }) = event
             {
                 mgr.move_to_position(Direction::Next);
+                mgr.redraw();
+            } else if let Event::Key(KeyEvent {
+                code: KeyCode::Left,
+                modifiers: KeyModifiers::CONTROL,
+                kind: KeyEventKind::Press,
+                ..
+            }) = event
+            {
+                mgr.zoom_out();
+                mgr.redraw();
+            } else if let Event::Key(KeyEvent {
+                code: KeyCode::Right,
+                modifiers: KeyModifiers::CONTROL,
+                kind: KeyEventKind::Press,
+                ..
+            }) = event
+            {
+                mgr.zoom_in();
                 mgr.redraw();
             }
         }
