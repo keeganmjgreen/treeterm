@@ -1,16 +1,38 @@
-use crate::{position::Position, tree::{Tree, ROOT_ID}};
+use crossterm::{
+    QueueableCommand,
+    style::Print,
+    terminal::{Clear, ClearType},
+};
+use std::io::stdout;
 
-pub struct PositionManager {
-    pub current_pos: Position,
+use crate::{
+    item::{Item, ItemId},
+    position::Position,
+    tree::{ROOT_ID, Tree},
+};
+
+pub struct Manager {
+    tree: Tree,
+    current_pos: Position,
 }
-impl PositionManager {
+impl Manager {
     pub fn new(initial_pos: Position) -> Self {
         Self {
+            tree: Tree::new(),
             current_pos: initial_pos,
         }
     }
-    pub fn move_to_position(&mut self, tree: &Tree, direction: Direction) {
-        let flat_list = tree.item_to_flat_list(ROOT_ID);
+    pub fn add_item(&mut self, item: Item, parent_id: ItemId) {
+        self.tree.add_item(item, parent_id);
+    }
+    pub fn redraw(&self) {
+        let _ = stdout()
+            .queue(Clear(ClearType::All))
+            .unwrap()
+            .queue(Print(self.tree.item_to_string(ROOT_ID, &self.current_pos)));
+    }
+    pub fn move_to_position(&mut self, direction: Direction) {
+        let flat_list = self.tree.item_to_flat_list(ROOT_ID);
         let curr_item_index = flat_list
             .iter()
             .position(|&item_id| item_id == self.current_pos.item_id)
