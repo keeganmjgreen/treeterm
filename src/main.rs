@@ -68,6 +68,24 @@ fn main() -> io::Result<()> {
             {
                 mgr.zoom_in();
                 mgr.redraw();
+            } else if let Event::Key(KeyEvent {
+                code: KeyCode::Left,
+                modifiers: KeyModifiers::SHIFT,
+                kind: KeyEventKind::Press,
+                ..
+            }) = event
+            {
+                mgr.fold();
+                mgr.redraw();
+            } else if let Event::Key(KeyEvent {
+                code: KeyCode::Right,
+                modifiers: KeyModifiers::SHIFT,
+                kind: KeyEventKind::Press,
+                ..
+            }) = event
+            {
+                mgr.unfold();
+                mgr.redraw();
             }
         }
     }

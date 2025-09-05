@@ -1,14 +1,15 @@
 pub type ItemId = i32;
 
+#[derive(Clone)]
 pub struct Item {
     pub content: String,
-    pub expanded: bool,
+    pub folded: bool,
 }
 impl Item {
     pub fn new(content: &str) -> Self {
         Self {
             content: String::from(content),
-            expanded: true,
+            folded: false,
         }
     }
 }

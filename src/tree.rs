@@ -30,6 +30,19 @@ impl Tree {
             .push(item_id);
         self.child_relationships.insert(item_id, Vec::new());
     }
+    pub fn get_item(&self, item_id: ItemId) -> Item {
+        return self.items.get(&item_id).unwrap().clone();
+    }
+    pub fn set_item(&mut self, item_id: ItemId, item: Item) {
+        self.items.insert(item_id, item);
+    }
+    pub fn get_parent_id(&self, item_id: ItemId) -> ItemId {
+        return *self.parent_relationships.get(&item_id).unwrap();
+    }
+    pub fn get_child_ids(&self, item_id: ItemId) -> Vec<ItemId> {
+        return self.child_relationships.get(&item_id).unwrap().clone();
+    }
+    // TODO: Move to `Manager`.
     pub fn item_to_flat_list(&self, item_id: ItemId) -> Vec<ItemId> {
         let child_ids = self.child_relationships.get(&item_id).unwrap();
         let mut flat_list = Vec::new();
@@ -43,6 +56,7 @@ impl Tree {
         }
         return flat_list;
     }
+    // TODO: Move to `Manager`.
     pub fn item_to_string(&self, item_id: ItemId, current_pos: &Position) -> String {
         if item_id == ROOT_ID {
             let ancestor_ids = self.child_relationships.get(&item_id).unwrap();
@@ -55,6 +69,7 @@ impl Tree {
             return self._item_to_string(item_id, 0, current_pos);
         }
     }
+    // TODO: Move to `Manager`.
     fn _item_to_string(
         &self,
         item_id: ItemId,
@@ -65,20 +80,25 @@ impl Tree {
         let content = &item.content;
         let child_ids = self.child_relationships.get(&item_id).unwrap();
         let indent = "   ".repeat(indent_level);
-        let child_strings: Vec<_> = child_ids
-            .iter()
-            .map(|&child_id| {
-                format!(
-                    "{}{}",
-                    indent,
-                    self._item_to_string(child_id, indent_level + 1, current_pos)
-                )
-            })
-            .collect();
-        let children_string = child_strings.join("");
+        let children_string: String;
+        if !item.folded {
+            let child_strings: Vec<_> = child_ids
+                .iter()
+                .map(|&child_id| {
+                    format!(
+                        "{}{}",
+                        indent,
+                        self._item_to_string(child_id, indent_level + 1, current_pos)
+                    )
+                })
+                .collect();
+            children_string = child_strings.join("");
+        } else {
+            children_string = String::new();
+        }
         let bullet = if (indent_level == 0) & (item_id != ROOT_ID) {
             "^"
-        } else if (child_ids.len() > 0) & !item.expanded {
+        } else if (child_ids.len() > 0) & item.folded {
             "+"
         } else {
             "-"

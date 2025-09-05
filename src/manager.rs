@@ -63,6 +63,30 @@ impl Manager {
             self.current_pos = Position::new(new_item_id.unwrap());
         }
     }
+    pub fn fold(&mut self) {
+        let curr_item_id = self.current_pos.item_id;
+        let mut curr_item = self.tree.get_item(curr_item_id);
+        if curr_item.folded | (self.tree.get_child_ids(curr_item_id).len() == 0) {
+            let parent_id = self.tree.get_parent_id(curr_item_id);
+            if parent_id == ROOT_ID {
+                return;
+            }
+            self.current_pos = Position::new(parent_id);
+            self.fold();
+        } else {
+            curr_item.folded = true;
+            self.tree.set_item(curr_item_id, curr_item);
+        }
+    }
+    pub fn unfold(&mut self) {
+        let curr_item_id = self.current_pos.item_id;
+        let mut curr_item = self.tree.get_item(curr_item_id);
+        if !curr_item.folded {
+            return;
+        }
+        curr_item.folded = false;
+        self.tree.set_item(curr_item_id, curr_item);
+    }
 }
 
 pub enum Direction {
