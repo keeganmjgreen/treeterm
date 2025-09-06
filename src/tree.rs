@@ -1,6 +1,9 @@
 use std::cmp::max;
 use std::collections::HashMap;
 
+use crossterm::terminal::size;
+use textwrap::{fill, indent};
+
 use crate::item::{Item, ItemId};
 
 use crate::navigation::Position;
@@ -71,15 +74,9 @@ impl Tree {
         }
     }
     // TODO: Move to `Manager`.
-    fn _item_to_string(
-        &self,
-        item_id: ItemId,
-        indent_level: i8,
-        current_pos: &Position,
-    ) -> String {
+    fn _item_to_string(&self, item_id: ItemId, indent_level: i8, current_pos: &Position) -> String {
         let item = self.items.get(&item_id).unwrap();
         let child_ids = self.child_relationships.get(&item_id).unwrap();
-        let indent = "   ".repeat(max(indent_level - 1, 0) as usize);
         let bullet = if (indent_level == 0) & (item_id != ROOT_ID) {
             "^"
         } else if (child_ids.len() > 0) & item.folded {
@@ -92,7 +89,21 @@ impl Tree {
         } else {
             " "
         };
-        let content = &item.content;
+        let mut line_strings: Vec<_> = fill(
+            &item.content,
+            (size().unwrap().0 as i8 - 3 * max(indent_level, 1)) as usize,
+        )
+        .split("\n")
+        .map(String::from)
+        .collect();
+        line_strings[0].insert_str(0, format!("{bullet}{arrow} ").as_str());
+        for line in line_strings[1..].iter_mut() {
+            line.insert_str(0, "   ");
+        }
+        let lines_string = indent(
+            line_strings.join("\r\n").as_str(),
+            "   ".repeat(max(indent_level - 1, 0) as usize).as_str(),
+        );
         let children_string: String;
         if !item.folded {
             let child_strings: Vec<_> = child_ids
@@ -103,6 +114,6 @@ impl Tree {
         } else {
             children_string = String::new();
         }
-        return format!("{indent}{bullet}{arrow} {content}\r\n{children_string}");
+        return format!("{lines_string}\r\n{children_string}");
     }
 }

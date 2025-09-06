@@ -3,6 +3,7 @@
         "crossterm",
         "Deque",
         "Queueable",
+        "textwrap",
         "treeterm"
     ],
     "editor.guides.indentation": false,
