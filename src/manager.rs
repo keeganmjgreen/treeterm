@@ -214,7 +214,7 @@ impl Manager {
         let mut curr_item = self.tree.get_item(curr_item_id);
         if curr_item.folded | (self.tree.get_child_ids(curr_item_id).len() == 0) {
             let parent_id = *self.tree.get_parent_id(curr_item_id).unwrap();
-            if parent_id == ROOT_ID {
+            if parent_id == self.breadcrumbs.tip() {
                 return;
             }
             let parent_n_lines = get_line_strings(
