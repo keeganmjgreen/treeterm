@@ -1,3 +1,4 @@
+use std::cmp::max;
 use std::collections::HashMap;
 
 use crate::item::{Item, ItemId};
@@ -73,24 +74,18 @@ impl Tree {
     fn _item_to_string(
         &self,
         item_id: ItemId,
-        indent_level: usize,
+        indent_level: i8,
         current_pos: &Position,
     ) -> String {
         let item = self.items.get(&item_id).unwrap();
         let content = &item.content;
         let child_ids = self.child_relationships.get(&item_id).unwrap();
-        let indent = "   ".repeat(indent_level);
+        let indent = "   ".repeat(max(indent_level - 1, 0) as usize);
         let children_string: String;
         if !item.folded {
             let child_strings: Vec<_> = child_ids
                 .iter()
-                .map(|&child_id| {
-                    format!(
-                        "{}{}",
-                        indent,
-                        self._item_to_string(child_id, indent_level + 1, current_pos)
-                    )
-                })
+                .map(|&child_id| self._item_to_string(child_id, indent_level + 1, current_pos))
                 .collect();
             children_string = child_strings.join("");
         } else {
@@ -108,6 +103,6 @@ impl Tree {
         } else {
             " "
         };
-        return format!("{bullet}{arrow} {content}\r\n{children_string}");
+        return format!("{indent}{bullet}{arrow} {content}\r\n{children_string}");
     }
 }
