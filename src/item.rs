@@ -6,10 +6,10 @@ pub struct Item {
     pub folded: bool,
 }
 impl Item {
-    pub fn new(content: &str) -> Self {
+    pub fn new(content: &str, folded: bool) -> Self {
         Self {
             content: String::from(content),
-            folded: false,
+            folded: folded,
         }
     }
 }
