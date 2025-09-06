@@ -232,13 +232,16 @@ impl Manager {
 
 pub fn get_line_strings(tree: &Tree, item_id: ItemId, indent_level: i8) -> Vec<String> {
     let item = tree.get_item(item_id);
-    let line_strings: Vec<_> = fill(
+    let mut line_strings: Vec<_> = fill(
         &item.content,
-        (size().unwrap().0 as i8 - 3 * max(indent_level, 1)) as usize,
+        (size().unwrap().0 as i8 - 3 * max(indent_level, 1) - 1) as usize,
     )
     .split("\n")
     .map(String::from)
     .collect();
+    for line_string in line_strings.iter_mut() {
+        line_string.push(' ');
+    }
     return line_strings;
 }
 
