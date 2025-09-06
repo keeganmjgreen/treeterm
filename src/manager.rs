@@ -106,29 +106,55 @@ impl Manager {
             self.item_to_string(self.breadcrumbs.tip(), &self.curr_screen_pos),
         ));
     }
-    pub fn move_to_position(&mut self, direction: Direction) {
+    pub fn move_horizontally(&mut self, direction: HorizDir) {
+        let mut curr_abs_pos =
+            screen_pos_to_abs_pos(&self.tree, &self.breadcrumbs, &self.curr_screen_pos);
+        let at_first_char = curr_abs_pos.char == 0;
+        let at_last_char = curr_abs_pos.char
+            == get_line_strings(
+                &self.tree,
+                self.curr_screen_pos.item_id,
+                get_indent_level(&self.tree, &self.breadcrumbs, self.curr_screen_pos.item_id),
+            )
+            .join("")
+            .chars()
+            .count() as i16
+                - 1;
+        if match direction {
+            HorizDir::Left => at_first_char,
+            HorizDir::Right => at_last_char,
+        } {
+            return;
+        }
+        curr_abs_pos.char = match direction {
+            HorizDir::Left => curr_abs_pos.char - 1,
+            HorizDir::Right => curr_abs_pos.char + 1,
+        };
+        self.curr_screen_pos = abs_pos_to_screen_pos(&self.tree, &self.breadcrumbs, &curr_abs_pos);
+    }
+    pub fn move_vertically(&mut self, direction: VertDir) {
         let moving_within_item = match direction {
-            Direction::Prev => self.curr_screen_pos.line > 0,
-            Direction::Next => self.curr_screen_pos.line < self.curr_screen_pos.n_lines as i16 - 1,
+            VertDir::Prev => self.curr_screen_pos.line > 0,
+            VertDir::Next => self.curr_screen_pos.line < self.curr_screen_pos.n_lines as i16 - 1,
         };
         if moving_within_item {
             self.curr_screen_pos.line = match direction {
-                Direction::Prev => self.curr_screen_pos.line - 1,
-                Direction::Next => self.curr_screen_pos.line + 1,
+                VertDir::Prev => self.curr_screen_pos.line - 1,
+                VertDir::Next => self.curr_screen_pos.line + 1,
             }
         } else {
             self.move_to_adjacent_item(direction);
         }
     }
-    pub fn move_to_adjacent_item(&mut self, direction: Direction) {
+    pub fn move_to_adjacent_item(&mut self, direction: VertDir) {
         let flat_list = self.item_to_flat_list(self.breadcrumbs.tip());
         let curr_item_index = flat_list
             .iter()
             .position(|&item_id| item_id == self.curr_screen_pos.item_id)
             .unwrap() as i8;
         let other_item_index = match direction {
-            Direction::Prev => curr_item_index - 1,
-            Direction::Next => curr_item_index + 1,
+            VertDir::Prev => curr_item_index - 1,
+            VertDir::Next => curr_item_index + 1,
         };
         if (other_item_index < 0) | (other_item_index >= flat_list.len() as i8) {
             return;
@@ -146,8 +172,8 @@ impl Manager {
         self.curr_screen_pos = ScreenPosition::new(
             other_item_id,
             match direction {
-                Direction::Prev => other_item_n_lines as i16 - 1,
-                Direction::Next => 0,
+                VertDir::Prev => other_item_n_lines as i16 - 1,
+                VertDir::Next => 0,
             },
             self.curr_screen_pos.col,
             other_item_n_lines,
@@ -276,7 +302,12 @@ fn get_item_depth(tree: &Tree, item_id: ItemId) -> i8 {
     return curr_depth;
 }
 
-pub enum Direction {
+pub enum HorizDir {
+    Left,
+    Right,
+}
+
+pub enum VertDir {
     Prev,
     Next,
 }

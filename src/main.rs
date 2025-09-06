@@ -14,7 +14,7 @@ mod tree;
 
 use crate::{
     item::Item,
-    manager::{Direction, Manager},
+    manager::{HorizDir, Manager, VertDir},
     navigation::{AbsPosition, Breadcrumbs},
     tree::{ROOT_ID, Tree},
 };
@@ -57,7 +57,7 @@ fn main() -> io::Result<()> {
                 ..
             }) = event
             {
-                mgr.move_to_position(Direction::Prev);
+                mgr.move_vertically(VertDir::Prev);
                 mgr.redraw();
             } else if let Event::Key(KeyEvent {
                 code: KeyCode::Down,
@@ -65,7 +65,7 @@ fn main() -> io::Result<()> {
                 ..
             }) = event
             {
-                mgr.move_to_position(Direction::Next);
+                mgr.move_vertically(VertDir::Next);
                 mgr.redraw();
             } else if let Event::Key(KeyEvent {
                 code: KeyCode::Left,
@@ -102,6 +102,22 @@ fn main() -> io::Result<()> {
             }) = event
             {
                 mgr.unfold();
+                mgr.redraw();
+            } else if let Event::Key(KeyEvent {
+                code: KeyCode::Left,
+                kind: KeyEventKind::Press,
+                ..
+            }) = event
+            {
+                mgr.move_horizontally(HorizDir::Left);
+                mgr.redraw();
+            } else if let Event::Key(KeyEvent {
+                code: KeyCode::Right,
+                kind: KeyEventKind::Press,
+                ..
+            }) = event
+            {
+                mgr.move_horizontally(HorizDir::Right);
                 mgr.redraw();
             }
         }
