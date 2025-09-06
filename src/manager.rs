@@ -3,7 +3,10 @@ use crossterm::{
     style::Print,
     terminal::{Clear, ClearType, size},
 };
-use std::{cmp::max, io::stdout};
+use std::{
+    cmp::{max, min},
+    io::stdout,
+};
 use textwrap::{fill, indent};
 
 use crate::{
@@ -76,10 +79,9 @@ impl Manager {
         };
         let mut line_strings = get_line_strings(&self.tree, item_id, indent_level);
         if item_id == screen_pos.item_id {
-            line_strings[screen_pos.line as usize].replace_range(
-                (screen_pos.col as usize)..(screen_pos.col as usize + 1),
-                "_",
-            );
+            let mut col = screen_pos.col as usize;
+            col = min(col, line_strings[screen_pos.line as usize].chars().count() - 1);
+            line_strings[screen_pos.line as usize].replace_range(col..(col + 1), "_");
         }
         line_strings[0].insert_str(0, format!("{bullet}{arrow} ").as_str());
         for line in line_strings[1..].iter_mut() {
@@ -283,7 +285,14 @@ fn screen_pos_to_abs_pos(
         .iter()
         .map(String::len)
         .sum();
-    return AbsPosition::new(screen_pos.item_id, prev_lines_chars as i16 + screen_pos.col);
+    return AbsPosition::new(
+        screen_pos.item_id,
+        prev_lines_chars as i16
+            + min(
+                screen_pos.col,
+                line_strings[screen_pos.line as usize].chars().count() as i16 - 1,
+            ),
+    );
 }
 
 fn get_indent_level(tree: &Tree, breadcrumbs: &Breadcrumbs, item_id: ItemId) -> i8 {
