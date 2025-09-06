@@ -126,10 +126,7 @@ impl Manager {
         }
     }
     pub fn zoom_out(&mut self) {
-        let new_item_id = self.breadcrumbs.pop();
-        if new_item_id.is_some() {
-            self.current_pos = Position::new(new_item_id.unwrap());
-        }
+        self.breadcrumbs.pop();
     }
     pub fn fold(&mut self) {
         let curr_item_id = self.current_pos.item_id;
