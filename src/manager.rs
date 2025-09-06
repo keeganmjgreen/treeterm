@@ -201,6 +201,12 @@ impl Manager {
         self.curr_screen_pos = abs_pos_to_screen_pos(&self.tree, &self.breadcrumbs, &curr_abs_pos);
     }
     pub fn zoom_out(&mut self) {
+        let curr_item_id = self.curr_screen_pos.item_id;
+        if curr_item_id != self.breadcrumbs.tip() {
+            let parent_id = *self.tree.get_parent_id(curr_item_id).unwrap();
+            self.move_to_parent(parent_id);
+            return;
+        }
         let curr_abs_pos =
             screen_pos_to_abs_pos(&self.tree, &self.breadcrumbs, &self.curr_screen_pos);
         self.breadcrumbs.pop();
@@ -217,18 +223,24 @@ impl Manager {
             if parent_id == self.breadcrumbs.tip() {
                 return;
             }
-            let parent_n_lines = get_line_strings(
-                &self.tree,
-                parent_id,
-                get_indent_level(&self.tree, &self.breadcrumbs, parent_id),
-            )
-            .len();
-            self.curr_screen_pos = ScreenPosition::new(parent_id, 0, 0, parent_n_lines);
+            self.move_to_parent(parent_id);
             self.fold();
         } else {
             curr_item.folded = true;
             self.tree.set_item(curr_item_id, curr_item);
         }
+    }
+    fn move_to_parent(&mut self, parent_id: i32) {
+        if parent_id == ROOT_ID {
+            return;
+        }
+        let parent_n_lines = get_line_strings(
+            &self.tree,
+            parent_id,
+            get_indent_level(&self.tree, &self.breadcrumbs, parent_id),
+        )
+        .len();
+        self.curr_screen_pos = ScreenPosition::new(parent_id, 0, 0, parent_n_lines);
     }
     pub fn unfold(&mut self) {
         let curr_item_id = self.curr_screen_pos.item_id;
