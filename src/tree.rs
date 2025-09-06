@@ -78,19 +78,8 @@ impl Tree {
         current_pos: &Position,
     ) -> String {
         let item = self.items.get(&item_id).unwrap();
-        let content = &item.content;
         let child_ids = self.child_relationships.get(&item_id).unwrap();
         let indent = "   ".repeat(max(indent_level - 1, 0) as usize);
-        let children_string: String;
-        if !item.folded {
-            let child_strings: Vec<_> = child_ids
-                .iter()
-                .map(|&child_id| self._item_to_string(child_id, indent_level + 1, current_pos))
-                .collect();
-            children_string = child_strings.join("");
-        } else {
-            children_string = String::new();
-        }
         let bullet = if (indent_level == 0) & (item_id != ROOT_ID) {
             "^"
         } else if (child_ids.len() > 0) & item.folded {
@@ -103,6 +92,17 @@ impl Tree {
         } else {
             " "
         };
+        let content = &item.content;
+        let children_string: String;
+        if !item.folded {
+            let child_strings: Vec<_> = child_ids
+                .iter()
+                .map(|&child_id| self._item_to_string(child_id, indent_level + 1, current_pos))
+                .collect();
+            children_string = child_strings.join("");
+        } else {
+            children_string = String::new();
+        }
         return format!("{indent}{bullet}{arrow} {content}\r\n{children_string}");
     }
 }
