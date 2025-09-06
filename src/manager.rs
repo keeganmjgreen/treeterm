@@ -18,10 +18,10 @@ pub struct Manager {
     breadcrumbs: Breadcrumbs,
 }
 impl Manager {
-    pub fn new(initial_pos: Position, breadcrumbs: Breadcrumbs) -> Self {
+    pub fn new(tree: Tree, initial_pos: Position, breadcrumbs: Breadcrumbs) -> Self {
         Self {
-            tree: Tree::new(),
-            current_pos: initial_pos,
+            tree,
+            curr_screen_pos: initial_pos,
             breadcrumbs,
         }
     }

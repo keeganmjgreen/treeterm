@@ -16,23 +16,23 @@ use crate::{
     item::Item,
     manager::{Direction, Manager},
     navigation::{Breadcrumbs, Position},
-    tree::ROOT_ID,
+    tree::{Tree, ROOT_ID},
 };
 
 fn main() -> io::Result<()> {
     terminal::enable_raw_mode()?;
 
-    let mut mgr = Manager::new(Position::new(1), Breadcrumbs::new());
-    mgr.add_item(Item::new("Welcome to Treeterm!", false), 1, ROOT_ID);
-    mgr.add_item(
+    let mut tree = Tree::new();
+    tree.add_item(Item::new("Welcome to Treeterm!", false), 1, ROOT_ID);
+    tree.add_item(
         Item::new("Treeterm is a high-efficiency note-taking system.", false),
         2,
         ROOT_ID,
     );
-    mgr.add_item(Item::new("In Treeterm, everything is organized in a hierarchical tree, granting infinite flexibility for organizing and finding your notes.", false), 3, ROOT_ID);
-    mgr.add_item(Item::new("Branches of the tree can be used as sections, like 'Navigation'. Let's learn how to navigate the tree:", false), 4, ROOT_ID);
-    mgr.add_item(Item::new("Navigation", false), 5, ROOT_ID);
-    mgr.add_item(
+    tree.add_item(Item::new("In Treeterm, everything is organized in a hierarchical tree, granting infinite flexibility for organizing and finding your notes.", false), 3, ROOT_ID);
+    tree.add_item(Item::new("Branches of the tree can be used as sections, like 'Navigation'. Let's learn how to navigate the tree:", false), 4, ROOT_ID);
+    tree.add_item(Item::new("Navigation", false), 5, ROOT_ID);
+    tree.add_item(
         Item::new(
             "You can move between items in the current view using the up/down arrow keys. Try it!",
             false,
@@ -40,10 +40,12 @@ fn main() -> io::Result<()> {
         6,
         5,
     );
-    mgr.add_item(Item::new("Treeterm lets you keep things simple or drill into the details. Try using shift+left/right arrow keys to *fold* and *unfold* this item, then to fold and unfold the 'Navigation' item.", true), 7, 5);
-    mgr.add_item(Item::new("Great!", false), 8, 7);
-    mgr.add_item(Item::new("Sometimes you need to focus on something specific. By using ctrl+left/right arrow keys, you can *zoom into* or *zoom out of* the current item. Try doing this with the 'Navigation' item, and then with this item.", true), 9, 5);
-    mgr.add_item(Item::new("Nicely done!", false), 10, 9);
+    tree.add_item(Item::new("Treeterm lets you keep things simple or drill into the details. Try using shift+left/right arrow keys to *fold* and *unfold* this item, then to fold and unfold the 'Navigation' item.", true), 7, 5);
+    tree.add_item(Item::new("Great!", false), 8, 7);
+    tree.add_item(Item::new("Sometimes you need to focus on something specific. By using ctrl+left/right arrow keys, you can *zoom into* or *zoom out of* the current item. Try doing this with the 'Navigation' item, and then with this item.", true), 9, 5);
+    tree.add_item(Item::new("Nicely done!", false), 10, 9);
+
+    let mut mgr = Manager::new(tree, Position::new(1), Breadcrumbs::new());
 
     mgr.redraw();
     loop {
