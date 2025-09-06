@@ -15,8 +15,8 @@ mod tree;
 use crate::{
     item::Item,
     manager::{Direction, Manager},
-    navigation::{Breadcrumbs, Position},
-    tree::{Tree, ROOT_ID},
+    navigation::{AbsPosition, Breadcrumbs},
+    tree::{ROOT_ID, Tree},
 };
 
 fn main() -> io::Result<()> {
@@ -45,7 +45,7 @@ fn main() -> io::Result<()> {
     tree.add_item(Item::new("Sometimes you need to focus on something specific. By using ctrl+left/right arrow keys, you can *zoom into* or *zoom out of* the current item. Try doing this with the 'Navigation' item, and then with this item.", true), 9, 5);
     tree.add_item(Item::new("Nicely done!", false), 10, 9);
 
-    let mut mgr = Manager::new(tree, Position::new(1), Breadcrumbs::new());
+    let mut mgr = Manager::new(tree, AbsPosition::new(1, 0), Breadcrumbs::new());
 
     mgr.redraw();
     loop {

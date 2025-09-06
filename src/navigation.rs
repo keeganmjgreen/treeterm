@@ -2,12 +2,30 @@ use std::collections::VecDeque;
 
 use crate::{item::ItemId, tree::ROOT_ID};
 
-pub struct Position {
+pub struct AbsPosition {
     pub item_id: ItemId,
+    pub char: i16,
 }
-impl Position {
-    pub fn new(item_id: ItemId) -> Self {
-        Self { item_id }
+impl AbsPosition {
+    pub fn new(item_id: ItemId, char: i16) -> Self {
+        Self { item_id, char }
+    }
+}
+
+pub struct ScreenPosition {
+    pub item_id: ItemId,
+    pub line: i16,
+    pub col: i16,
+    pub n_lines: usize,
+}
+impl ScreenPosition {
+    pub fn new(item_id: ItemId, line: i16, col: i16, n_lines: usize) -> Self {
+        Self {
+            item_id,
+            line,
+            col,
+            n_lines,
+        }
     }
 }
 

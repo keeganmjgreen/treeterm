@@ -34,8 +34,8 @@ impl Tree {
     pub fn set_item(&mut self, item_id: ItemId, item: Item) {
         self.items.insert(item_id, item);
     }
-    pub fn get_parent_id(&self, item_id: ItemId) -> ItemId {
-        return *self.parent_relationships.get(&item_id).unwrap();
+    pub fn get_parent_id(&self, item_id: ItemId) -> Option<&ItemId> {
+        return self.parent_relationships.get(&item_id);
     }
     pub fn get_child_ids(&self, item_id: ItemId) -> Vec<ItemId> {
         return self.child_relationships.get(&item_id).unwrap().clone();
