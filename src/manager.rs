@@ -55,6 +55,7 @@ impl Manager {
     pub fn zoom_in(&mut self) {
         if self.current_pos.item_id != self.breadcrumbs.tip() {
             self.breadcrumbs.push(self.current_pos.item_id);
+            self.unfold();
         }
     }
     pub fn zoom_out(&mut self) {
