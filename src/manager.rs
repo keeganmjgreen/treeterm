@@ -80,7 +80,10 @@ impl Manager {
         let mut line_strings = get_line_strings(&self.tree, item_id, indent_level);
         if item_id == screen_pos.item_id {
             let mut col = screen_pos.col as usize;
-            col = min(col, line_strings[screen_pos.line as usize].chars().count() - 1);
+            col = min(
+                col,
+                line_strings[screen_pos.line as usize].chars().count() - 1,
+            );
             line_strings[screen_pos.line as usize].replace_range(col..(col + 1), "_");
         }
         line_strings[0].insert_str(0, format!("{bullet}{arrow} ").as_str());
@@ -109,19 +112,25 @@ impl Manager {
         ));
     }
     pub fn move_horizontally(&mut self, direction: HorizDir) {
+        let line_strings = get_line_strings(
+            &self.tree,
+            self.curr_screen_pos.item_id,
+            get_indent_level(&self.tree, &self.breadcrumbs, self.curr_screen_pos.item_id),
+        );
+        if self.curr_screen_pos.col
+            >= line_strings[self.curr_screen_pos.line as usize]
+                .chars()
+                .count() as i16
+        {
+            self.curr_screen_pos.col = line_strings[self.curr_screen_pos.line as usize]
+                .chars()
+                .count() as i16
+                - 1;
+        }
         let mut curr_abs_pos =
             screen_pos_to_abs_pos(&self.tree, &self.breadcrumbs, &self.curr_screen_pos);
         let at_first_char = curr_abs_pos.char == 0;
-        let at_last_char = curr_abs_pos.char
-            == get_line_strings(
-                &self.tree,
-                self.curr_screen_pos.item_id,
-                get_indent_level(&self.tree, &self.breadcrumbs, self.curr_screen_pos.item_id),
-            )
-            .join("")
-            .chars()
-            .count() as i16
-                - 1;
+        let at_last_char = curr_abs_pos.char == line_strings.join("").chars().count() as i16 - 1;
         if match direction {
             HorizDir::Left => at_first_char,
             HorizDir::Right => at_last_char,
