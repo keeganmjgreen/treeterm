@@ -1,9 +1,11 @@
 use crossterm::{
+    QueueableCommand,
+    cursor::Hide,
     event::{self, Event, KeyCode, KeyEvent, KeyEventKind, KeyModifiers, poll},
-    terminal::{self},
+    terminal::{self, EnterAlternateScreen, LeaveAlternateScreen},
 };
 use std::{
-    io::{self},
+    io::{self, stdout},
     time::Duration,
 };
 
@@ -20,8 +22,6 @@ use crate::{
 };
 
 fn main() -> io::Result<()> {
-    terminal::enable_raw_mode()?;
-
     let mut tree = Tree::new();
     tree.add_item(Item::new("Welcome to Treeterm!", false), 1, ROOT_ID);
     tree.add_item(
@@ -47,6 +47,8 @@ fn main() -> io::Result<()> {
 
     let mut mgr = Manager::new(tree, AbsPosition::new(1, 0), Breadcrumbs::new());
 
+    let _ = stdout().queue(Hide).unwrap().queue(EnterAlternateScreen);
+    terminal::enable_raw_mode()?;
     mgr.redraw();
     loop {
         if poll(Duration::from_millis(500))? {
@@ -119,8 +121,18 @@ fn main() -> io::Result<()> {
             {
                 mgr.move_horizontally(HorizDir::Right);
                 mgr.redraw();
+            } else if let Event::Key(KeyEvent {
+                modifiers: KeyModifiers::CONTROL,
+                code: KeyCode::Char('c'),
+                kind: KeyEventKind::Press,
+                ..
+            }) = event
+            {
+                break;
             }
         }
     }
-    // terminal::disable_raw_mode()
+    let _ = terminal::disable_raw_mode();
+    let _ = stdout().queue(LeaveAlternateScreen);
+    Ok(())
 }

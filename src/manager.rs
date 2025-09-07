@@ -1,5 +1,6 @@
 use crossterm::{
     QueueableCommand,
+    cursor::MoveTo,
     style::Print,
     terminal::{Clear, ClearType, size},
 };
@@ -107,9 +108,14 @@ impl Manager {
         return format!("{lines_string}\r\n{children_string}");
     }
     pub fn redraw(&self) {
-        let _ = stdout().queue(Clear(ClearType::All)).unwrap().queue(Print(
-            self.item_to_string(self.breadcrumbs.tip(), &self.curr_screen_pos),
-        ));
+        let _ = stdout()
+            .queue(Clear(ClearType::All))
+            .unwrap()
+            .queue(MoveTo(0, 0))
+            .unwrap()
+            .queue(Print(
+                self.item_to_string(self.breadcrumbs.tip(), &self.curr_screen_pos),
+            ));
     }
     pub fn move_horizontally(&mut self, direction: HorizDir) {
         let line_strings = get_line_strings(
