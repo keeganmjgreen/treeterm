@@ -1,14 +1,14 @@
 use crossterm::{
     QueueableCommand,
     cursor::MoveTo,
-    style::Print,
+    style::{PrintStyledContent, StyledContent, Stylize},
     terminal::{Clear, ClearType, size},
 };
 use std::{
     cmp::{max, min},
     io::stdout,
 };
-use textwrap::{fill, indent};
+use textwrap::fill;
 
 use crate::{
     item::{Item, ItemId},
@@ -46,76 +46,95 @@ impl Manager {
         }
         return flat_list;
     }
-    pub fn item_to_string(&self, item_id: ItemId, screen_pos: &ScreenPosition) -> String {
+    pub fn item_to_string(
+        &self,
+        item_id: ItemId,
+        screen_pos: &ScreenPosition,
+    ) -> Vec<StyledContent<String>> {
+        let mut styled_contents: Vec<StyledContent<String>> = Vec::new();
         if item_id == ROOT_ID {
             let ancestor_ids = self.tree.get_child_ids(item_id);
-            let ancestor_strings: Vec<_> = ancestor_ids
-                .iter()
-                .map(|&ancestor_id| self._item_to_string(ancestor_id, 1, screen_pos))
-                .collect();
-            return ancestor_strings.join("");
+            for ancestor_id in ancestor_ids {
+                styled_contents.extend(self._item_to_string(ancestor_id, 1, screen_pos));
+            }
         } else {
-            return self._item_to_string(item_id, 0, screen_pos);
+            styled_contents.extend(self._item_to_string(item_id, 0, screen_pos));
         }
+        return styled_contents;
     }
     fn _item_to_string(
         &self,
         item_id: ItemId,
         indent_level: i8,
         screen_pos: &ScreenPosition,
-    ) -> String {
+    ) -> Vec<StyledContent<String>> {
         let item = self.tree.get_item(item_id);
         let child_ids = self.tree.get_child_ids(item_id);
-        let bullet = if (indent_level == 0) & (item_id != ROOT_ID) {
-            "^"
-        } else if (child_ids.len() > 0) & item.folded {
-            "+"
-        } else {
-            "-"
-        };
-        let arrow = if item_id == screen_pos.item_id {
-            ">"
-        } else {
-            " "
-        };
-        let mut line_strings = get_line_strings(&self.tree, item_id, indent_level);
-        if item_id == screen_pos.item_id {
-            let mut col = screen_pos.col as usize;
-            col = min(
-                col,
-                line_strings[screen_pos.line as usize].chars().count() - 1,
-            );
-            line_strings[screen_pos.line as usize].replace_range(col..(col + 1), "_");
+        let line_strings = get_line_strings(&self.tree, item_id, indent_level);
+        let mut styled_contents: Vec<StyledContent<String>> = Vec::new();
+        for (i, line_string) in line_strings.iter().enumerate() {
+            styled_contents.push("   ".repeat(max(indent_level - 1, 0) as usize).stylize());
+            if i == 0 {
+                let bullet = if (indent_level == 0) & (item_id != ROOT_ID) {
+                    "^"
+                } else if (child_ids.len() > 0) & item.folded {
+                    "+"
+                } else {
+                    "-"
+                };
+                styled_contents.push(bullet.to_string().stylize());
+                let arrow = if item_id == screen_pos.item_id {
+                    ">"
+                } else {
+                    " "
+                };
+                styled_contents.push(arrow.to_string().stylize());
+                styled_contents.push(" ".to_string().stylize());
+            } else {
+                styled_contents.push("   ".to_string().stylize());
+            }
+            if (item_id == screen_pos.item_id) && (i == screen_pos.line as usize) {
+                let mut col = screen_pos.col as usize;
+                col = min(
+                    col,
+                    line_strings[screen_pos.line as usize].chars().count() - 1,
+                );
+                styled_contents.push(line_string[..col].to_string().stylize());
+                styled_contents.push(
+                    line_string
+                        .chars()
+                        .nth(col)
+                        .unwrap()
+                        .to_string()
+                        .stylize()
+                        .negative(),
+                );
+                styled_contents.push(line_string[(col + 1)..].to_string().stylize());
+            } else {
+                styled_contents.push(line_string.clone().stylize());
+            }
+            styled_contents.push("\r\n".to_string().stylize());
         }
-        line_strings[0].insert_str(0, format!("{bullet}{arrow} ").as_str());
-        for line in line_strings[1..].iter_mut() {
-            line.insert_str(0, "   ");
-        }
-        let lines_string = indent(
-            line_strings.join("\r\n").as_str(),
-            "   ".repeat(max(indent_level - 1, 0) as usize).as_str(),
-        );
-        let children_string: String;
         if !item.folded {
-            let child_strings: Vec<_> = child_ids
-                .iter()
-                .map(|&child_id| self._item_to_string(child_id, indent_level + 1, screen_pos))
-                .collect();
-            children_string = child_strings.join("");
-        } else {
-            children_string = String::new();
+            for child_id in child_ids {
+                styled_contents.extend(self._item_to_string(
+                    child_id,
+                    indent_level + 1,
+                    screen_pos,
+                ));
+            }
         }
-        return format!("{lines_string}\r\n{children_string}");
+        return styled_contents;
     }
     pub fn redraw(&self) {
         let _ = stdout()
             .queue(Clear(ClearType::All))
             .unwrap()
-            .queue(MoveTo(0, 0))
-            .unwrap()
-            .queue(Print(
-                self.item_to_string(self.breadcrumbs.tip(), &self.curr_screen_pos),
-            ));
+            .queue(MoveTo(0, 0));
+        let styled_contents = self.item_to_string(self.breadcrumbs.tip(), &self.curr_screen_pos);
+        for styled_content in styled_contents {
+            let _ = stdout().queue(PrintStyledContent(styled_content));
+        }
     }
     pub fn move_horizontally(&mut self, direction: HorizDir) {
         let line_strings = get_line_strings(
