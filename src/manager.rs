@@ -8,12 +8,11 @@ use std::{
     cmp::{max, min},
     io::stdout,
 };
-use textwrap::fill;
-
 use crate::{
     item::{Item, ItemId},
     navigation::{AbsPosition, Breadcrumbs, ScreenPosition},
     tree::{ROOT_ID, Tree},
+    text_wrapping::wrap_text
 };
 
 pub struct Manager {
@@ -317,16 +316,12 @@ impl Manager {
 
 pub fn get_line_strings(tree: &Tree, item_id: ItemId, indent_level: i8) -> Vec<String> {
     let item = tree.get_item(item_id);
-    let mut line_strings: Vec<_> = fill(
-        &item.content,
+    let mut line_strings: Vec<_> = wrap_text(
+        item.content,
         (size().unwrap().0 as i8 - 3 * max(indent_level, 1) - 1) as usize,
-    )
-    .split("\n")
-    .map(String::from)
-    .collect();
-    for line_string in line_strings.iter_mut() {
-        line_string.push(' ');
-    }
+    );
+    let n_line_strings = line_strings.clone().len();
+    line_strings[n_line_strings - 1].push(' ');
     return line_strings;
 }
 

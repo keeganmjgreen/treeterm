@@ -13,6 +13,7 @@ mod item;
 mod manager;
 mod navigation;
 mod tree;
+mod text_wrapping;
 
 use crate::{
     item::Item,
