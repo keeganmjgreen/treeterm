@@ -277,12 +277,13 @@ impl Manager {
     }
     pub fn insert_char(&mut self, ch: char) {
         let curr_item_id = self.curr_screen_pos.item_id;
-        let curr_abs_pos =
+        let mut curr_abs_pos =
             screen_pos_to_abs_pos(&self.tree, &self.breadcrumbs, &self.curr_screen_pos);
         let mut curr_item = self.tree.get_item(curr_item_id);
         curr_item.content.insert(curr_abs_pos.char as usize, ch);
         self.tree.set_item(curr_item_id, curr_item);
-        self.move_horizontally(HorizDir::Right);
+        curr_abs_pos.char += 1;
+        self.curr_screen_pos = abs_pos_to_screen_pos(&self.tree, &self.breadcrumbs, &curr_abs_pos);
     }
     pub fn remove_char(&mut self) {
         let curr_item_id = self.curr_screen_pos.item_id;
@@ -296,21 +297,8 @@ impl Manager {
             .content
             .remove(max(curr_abs_pos.char as usize, 1) - 1);
         self.tree.set_item(curr_item_id, curr_item);
-        let line_strings = get_line_strings(
-            &self.tree,
-            curr_item_id,
-            get_indent_level(&self.tree, &self.breadcrumbs, self.curr_screen_pos.item_id),
-        );
-        let end_of_line = self.curr_screen_pos.col as usize
-            == line_strings[self.curr_screen_pos.line as usize]
-                .chars()
-                .count();
-        if !end_of_line {
-            self.move_horizontally(HorizDir::Left);
-        } else {
-            curr_abs_pos.char -=1 ;
-            self.curr_screen_pos = abs_pos_to_screen_pos(&self.tree, &self.breadcrumbs, &curr_abs_pos);
-        }
+        curr_abs_pos.char -=1 ;
+        self.curr_screen_pos = abs_pos_to_screen_pos(&self.tree, &self.breadcrumbs, &curr_abs_pos);
     }
 }
 
