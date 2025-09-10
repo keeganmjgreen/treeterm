@@ -40,7 +40,7 @@ impl Manager {
         return screen_pos_to_abs_pos(&self.tree, &self.breadcrumbs, &self.curr_screen_pos);
     }
 
-    fn set_abs_pos(&mut self, abs_pos: AbsPosition) {
+    fn set_abs_pos(&mut self, abs_pos: &AbsPosition) {
         self.curr_screen_pos = abs_pos_to_screen_pos(&self.tree, &self.breadcrumbs, &abs_pos);
     }
 
@@ -155,13 +155,32 @@ impl Manager {
             HorizDir::Left => at_first_char,
             HorizDir::Right => at_last_char,
         } {
+            let other_item_id = self.find_adjacent_item(match direction {
+                HorizDir::Left => &VertDir::Prev,
+                HorizDir::Right => &VertDir::Next,
+            });
+            if other_item_id.is_none() {
+                return;
+            }
+            curr_abs_pos.item_id = other_item_id.unwrap();
+            curr_abs_pos.char = match direction {
+                HorizDir::Left => {
+                    self.get_line_strings(other_item_id.unwrap())
+                        .join("")
+                        .chars()
+                        .count()
+                        - 1
+                }
+                HorizDir::Right => 0,
+            };
+            self.set_abs_pos(&curr_abs_pos);
             return;
         }
         curr_abs_pos.char = match direction {
             HorizDir::Left => curr_abs_pos.char - 1,
             HorizDir::Right => curr_abs_pos.char + 1,
         };
-        self.set_abs_pos(curr_abs_pos);
+        self.set_abs_pos(&curr_abs_pos);
     }
 
     pub fn move_vertically(&mut self, direction: VertDir) {
@@ -180,6 +199,23 @@ impl Manager {
     }
 
     fn move_to_adjacent_item(&mut self, direction: VertDir) {
+        let other_item_id = self.find_adjacent_item(&direction);
+        if other_item_id.is_none() {
+            return;
+        }
+        let other_item_n_lines = self.get_line_strings(other_item_id.unwrap()).len();
+        self.curr_screen_pos = ScreenPosition::new(
+            other_item_id.unwrap(),
+            match direction {
+                VertDir::Prev => other_item_n_lines - 1,
+                VertDir::Next => 0,
+            },
+            self.curr_screen_pos.col,
+            other_item_n_lines,
+        );
+    }
+
+    fn find_adjacent_item(&self, direction: &VertDir) -> Option<ItemId> {
         let flat_list = self.item_to_flat_list(self.breadcrumbs.tip());
         let curr_item_index = flat_list
             .iter()
@@ -190,22 +226,13 @@ impl Manager {
             VertDir::Next => curr_item_index + 1,
         };
         if (other_item_index < 0) | (other_item_index >= flat_list.len() as i8) {
-            return;
+            return None;
         }
         let other_item_id = *flat_list.get(other_item_index as usize).unwrap();
         if other_item_id == ROOT_ID {
-            return;
+            return None;
         }
-        let other_item_n_lines = self.get_line_strings(other_item_id).len();
-        self.curr_screen_pos = ScreenPosition::new(
-            other_item_id,
-            match direction {
-                VertDir::Prev => other_item_n_lines - 1,
-                VertDir::Next => 0,
-            },
-            self.curr_screen_pos.col,
-            other_item_n_lines,
-        );
+        return Some(other_item_id);
     }
 
     fn item_to_flat_list(&self, item_id: ItemId) -> Vec<ItemId> {
@@ -231,7 +258,7 @@ impl Manager {
         let curr_abs_pos = self.get_abs_pos();
         self.breadcrumbs.push(self.curr_screen_pos.item_id);
         self.unfold();
-        self.set_abs_pos(curr_abs_pos);
+        self.set_abs_pos(&curr_abs_pos);
     }
 
     pub fn zoom_out(&mut self) {
@@ -243,7 +270,7 @@ impl Manager {
         }
         let curr_abs_pos = self.get_abs_pos();
         self.breadcrumbs.pop();
-        self.set_abs_pos(curr_abs_pos);
+        self.set_abs_pos(&curr_abs_pos);
     }
 
     /* Methods for folding and unfolding. */
@@ -294,7 +321,7 @@ impl Manager {
         curr_item.content.insert(curr_abs_pos.char, ch);
         self.tree.set_item(curr_item_id, curr_item);
         curr_abs_pos.char += 1;
-        self.set_abs_pos(curr_abs_pos);
+        self.set_abs_pos(&curr_abs_pos);
     }
 
     pub fn remove_char(&mut self) {
@@ -307,7 +334,7 @@ impl Manager {
         curr_item.content.remove(max(curr_abs_pos.char, 1) - 1);
         self.tree.set_item(curr_item_id, curr_item);
         curr_abs_pos.char -= 1;
-        self.set_abs_pos(curr_abs_pos);
+        self.set_abs_pos(&curr_abs_pos);
     }
 }
 
