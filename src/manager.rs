@@ -1,3 +1,9 @@
+use crate::{
+    item::{Item, ItemId},
+    navigation::{AbsPosition, Breadcrumbs, ScreenPosition},
+    text_wrapping::wrap_text,
+    tree::{ROOT_ID, Tree},
+};
 use crossterm::{
     QueueableCommand,
     cursor::MoveTo,
@@ -7,12 +13,6 @@ use crossterm::{
 use std::{
     cmp::{max, min},
     io::stdout,
-};
-use crate::{
-    item::{Item, ItemId},
-    navigation::{AbsPosition, Breadcrumbs, ScreenPosition},
-    tree::{ROOT_ID, Tree},
-    text_wrapping::wrap_text
 };
 
 pub struct Manager {
@@ -136,11 +136,7 @@ impl Manager {
         }
     }
     pub fn move_horizontally(&mut self, direction: HorizDir) {
-        let line_strings = get_line_strings(
-            &self.tree,
-            self.curr_screen_pos.item_id,
-            get_indent_level(&self.tree, &self.breadcrumbs, self.curr_screen_pos.item_id),
-        );
+        let line_strings = self.get_line_strings(self.curr_screen_pos.item_id);
         if self.curr_screen_pos.col
             >= line_strings[self.curr_screen_pos.line as usize]
                 .chars()
@@ -151,8 +147,7 @@ impl Manager {
                 .count() as i16
                 - 1;
         }
-        let mut curr_abs_pos =
-            screen_pos_to_abs_pos(&self.tree, &self.breadcrumbs, &self.curr_screen_pos);
+        let mut curr_abs_pos = self.get_abs_pos();
         let at_first_char = curr_abs_pos.char == 0;
         let at_last_char = curr_abs_pos.char == line_strings.join("").chars().count() as i16 - 1;
         if match direction {
@@ -165,7 +160,7 @@ impl Manager {
             HorizDir::Left => curr_abs_pos.char - 1,
             HorizDir::Right => curr_abs_pos.char + 1,
         };
-        self.curr_screen_pos = abs_pos_to_screen_pos(&self.tree, &self.breadcrumbs, &curr_abs_pos);
+        self.set_abs_pos(curr_abs_pos);
     }
     pub fn move_vertically(&mut self, direction: VertDir) {
         let moving_within_item = match direction {
@@ -198,12 +193,7 @@ impl Manager {
         if other_item_id == ROOT_ID {
             return;
         }
-        let other_item_n_lines = get_line_strings(
-            &self.tree,
-            other_item_id,
-            get_indent_level(&self.tree, &self.breadcrumbs, other_item_id),
-        )
-        .len();
+        let other_item_n_lines = self.get_line_strings(other_item_id).len();
         self.curr_screen_pos = ScreenPosition::new(
             other_item_id,
             match direction {
@@ -218,11 +208,10 @@ impl Manager {
         if self.curr_screen_pos.item_id == self.breadcrumbs.tip() {
             return;
         }
-        let curr_abs_pos =
-            screen_pos_to_abs_pos(&self.tree, &self.breadcrumbs, &self.curr_screen_pos);
+        let curr_abs_pos = self.get_abs_pos();
         self.breadcrumbs.push(self.curr_screen_pos.item_id);
         self.unfold();
-        self.curr_screen_pos = abs_pos_to_screen_pos(&self.tree, &self.breadcrumbs, &curr_abs_pos);
+        self.set_abs_pos(curr_abs_pos);
     }
     pub fn zoom_out(&mut self) {
         let curr_item_id = self.curr_screen_pos.item_id;
@@ -231,10 +220,9 @@ impl Manager {
             self.move_to_parent(parent_id);
             return;
         }
-        let curr_abs_pos =
-            screen_pos_to_abs_pos(&self.tree, &self.breadcrumbs, &self.curr_screen_pos);
+        let curr_abs_pos = self.get_abs_pos();
         self.breadcrumbs.pop();
-        self.curr_screen_pos = abs_pos_to_screen_pos(&self.tree, &self.breadcrumbs, &curr_abs_pos);
+        self.set_abs_pos(curr_abs_pos);
     }
     pub fn fold(&mut self) {
         let curr_item_id = self.curr_screen_pos.item_id;
@@ -258,12 +246,7 @@ impl Manager {
         if parent_id == ROOT_ID {
             return;
         }
-        let parent_n_lines = get_line_strings(
-            &self.tree,
-            parent_id,
-            get_indent_level(&self.tree, &self.breadcrumbs, parent_id),
-        )
-        .len();
+        let parent_n_lines = self.get_line_strings(parent_id).len();
         self.curr_screen_pos = ScreenPosition::new(parent_id, 0, 0, parent_n_lines);
     }
     pub fn unfold(&mut self) {
@@ -277,18 +260,16 @@ impl Manager {
     }
     pub fn insert_char(&mut self, ch: char) {
         let curr_item_id = self.curr_screen_pos.item_id;
-        let mut curr_abs_pos =
-            screen_pos_to_abs_pos(&self.tree, &self.breadcrumbs, &self.curr_screen_pos);
+        let mut curr_abs_pos = self.get_abs_pos();
         let mut curr_item = self.tree.get_item(curr_item_id);
         curr_item.content.insert(curr_abs_pos.char as usize, ch);
         self.tree.set_item(curr_item_id, curr_item);
         curr_abs_pos.char += 1;
-        self.curr_screen_pos = abs_pos_to_screen_pos(&self.tree, &self.breadcrumbs, &curr_abs_pos);
+        self.set_abs_pos(curr_abs_pos);
     }
     pub fn remove_char(&mut self) {
         let curr_item_id = self.curr_screen_pos.item_id;
-        let mut curr_abs_pos =
-            screen_pos_to_abs_pos(&self.tree, &self.breadcrumbs, &self.curr_screen_pos);
+        let mut curr_abs_pos = self.get_abs_pos();
         if curr_abs_pos.char == 0 {
             return;
         }
@@ -297,8 +278,18 @@ impl Manager {
             .content
             .remove(max(curr_abs_pos.char as usize, 1) - 1);
         self.tree.set_item(curr_item_id, curr_item);
-        curr_abs_pos.char -=1 ;
-        self.curr_screen_pos = abs_pos_to_screen_pos(&self.tree, &self.breadcrumbs, &curr_abs_pos);
+        curr_abs_pos.char -= 1;
+        self.set_abs_pos(curr_abs_pos);
+    }
+    fn get_line_strings(&self, item_id: ItemId) -> Vec<String> {
+        let indent_level = get_indent_level(&self.tree, &self.breadcrumbs, item_id);
+        return get_line_strings(&self.tree, item_id, indent_level);
+    }
+    fn get_abs_pos(&self) -> AbsPosition {
+        return screen_pos_to_abs_pos(&self.tree, &self.breadcrumbs, &self.curr_screen_pos);
+    }
+    fn set_abs_pos(&mut self, abs_pos: AbsPosition) {
+        self.curr_screen_pos = abs_pos_to_screen_pos(&self.tree, &self.breadcrumbs, &abs_pos);
     }
 }
 
