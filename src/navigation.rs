@@ -4,22 +4,22 @@ use crate::{item::ItemId, tree::ROOT_ID};
 
 pub struct AbsPosition {
     pub item_id: ItemId,
-    pub char: i16,
+    pub char: usize,
 }
 impl AbsPosition {
-    pub fn new(item_id: ItemId, char: i16) -> Self {
+    pub fn new(item_id: ItemId, char: usize) -> Self {
         Self { item_id, char }
     }
 }
 
 pub struct ScreenPosition {
     pub item_id: ItemId,
-    pub line: i16,
-    pub col: i16,
+    pub line: usize,
+    pub col: usize,
     pub n_lines: usize,
 }
 impl ScreenPosition {
-    pub fn new(item_id: ItemId, line: i16, col: i16, n_lines: usize) -> Self {
+    pub fn new(item_id: ItemId, line: usize, col: usize, n_lines: usize) -> Self {
         Self {
             item_id,
             line,

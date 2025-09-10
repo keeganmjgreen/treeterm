@@ -92,12 +92,9 @@ impl Manager {
             } else {
                 styled_contents.push("   ".to_string().stylize());
             }
-            if (item_id == screen_pos.item_id) && (i == screen_pos.line as usize) {
-                let mut col = screen_pos.col as usize;
-                col = min(
-                    col,
-                    line_strings[screen_pos.line as usize].chars().count() - 1,
-                );
+            if (item_id == screen_pos.item_id) && (i == screen_pos.line) {
+                let mut col = screen_pos.col;
+                col = min(col, line_strings[screen_pos.line].chars().count() - 1);
                 styled_contents.push(line_string[..col].to_string().stylize());
                 styled_contents.push(
                     line_string
@@ -138,18 +135,14 @@ impl Manager {
     pub fn move_horizontally(&mut self, direction: HorizDir) {
         let line_strings = self.get_line_strings(self.curr_screen_pos.item_id);
         if self.curr_screen_pos.col
-            >= line_strings[self.curr_screen_pos.line as usize]
-                .chars()
-                .count() as i16
+            >= line_strings[self.curr_screen_pos.line].chars().count()
         {
-            self.curr_screen_pos.col = line_strings[self.curr_screen_pos.line as usize]
-                .chars()
-                .count() as i16
-                - 1;
+            self.curr_screen_pos.col =
+                line_strings[self.curr_screen_pos.line].chars().count() - 1;
         }
         let mut curr_abs_pos = self.get_abs_pos();
         let at_first_char = curr_abs_pos.char == 0;
-        let at_last_char = curr_abs_pos.char == line_strings.join("").chars().count() as i16 - 1;
+        let at_last_char = curr_abs_pos.char == line_strings.join("").chars().count() - 1;
         if match direction {
             HorizDir::Left => at_first_char,
             HorizDir::Right => at_last_char,
@@ -165,7 +158,7 @@ impl Manager {
     pub fn move_vertically(&mut self, direction: VertDir) {
         let moving_within_item = match direction {
             VertDir::Prev => self.curr_screen_pos.line > 0,
-            VertDir::Next => self.curr_screen_pos.line < self.curr_screen_pos.n_lines as i16 - 1,
+            VertDir::Next => self.curr_screen_pos.line < self.curr_screen_pos.n_lines - 1,
         };
         if moving_within_item {
             self.curr_screen_pos.line = match direction {
@@ -197,7 +190,7 @@ impl Manager {
         self.curr_screen_pos = ScreenPosition::new(
             other_item_id,
             match direction {
-                VertDir::Prev => other_item_n_lines as i16 - 1,
+                VertDir::Prev => other_item_n_lines - 1,
                 VertDir::Next => 0,
             },
             self.curr_screen_pos.col,
@@ -262,7 +255,7 @@ impl Manager {
         let curr_item_id = self.curr_screen_pos.item_id;
         let mut curr_abs_pos = self.get_abs_pos();
         let mut curr_item = self.tree.get_item(curr_item_id);
-        curr_item.content.insert(curr_abs_pos.char as usize, ch);
+        curr_item.content.insert(curr_abs_pos.char, ch);
         self.tree.set_item(curr_item_id, curr_item);
         curr_abs_pos.char += 1;
         self.set_abs_pos(curr_abs_pos);
@@ -274,9 +267,7 @@ impl Manager {
             return;
         }
         let mut curr_item = self.tree.get_item(curr_item_id);
-        curr_item
-            .content
-            .remove(max(curr_abs_pos.char as usize, 1) - 1);
+        curr_item.content.remove(max(curr_abs_pos.char, 1) - 1);
         self.tree.set_item(curr_item_id, curr_item);
         curr_abs_pos.char -= 1;
         self.set_abs_pos(curr_abs_pos);
@@ -314,16 +305,16 @@ fn abs_pos_to_screen_pos(
         abs_pos.item_id,
         get_indent_level(tree, &breadcrumbs, abs_pos.item_id),
     );
-    let mut remaining_chars: i16 = abs_pos.char;
-    let mut line: i16 = 0;
-    let mut col: i16 = 0;
+    let mut remaining_chars = abs_pos.char;
+    let mut line: usize = 0;
+    let mut col: usize = 0;
     for line_string in &line_strings {
-        if remaining_chars < line_string.chars().count() as i16 {
+        if remaining_chars < line_string.chars().count() {
             col = remaining_chars;
             break;
         }
         line += 1;
-        remaining_chars -= line_string.chars().count() as i16;
+        remaining_chars -= line_string.chars().count();
     }
     return ScreenPosition::new(abs_pos.item_id, line, col, line_strings.len());
 }
@@ -338,16 +329,16 @@ fn screen_pos_to_abs_pos(
         screen_pos.item_id,
         get_indent_level(tree, breadcrumbs, screen_pos.item_id),
     );
-    let prev_lines_chars: usize = line_strings[..(screen_pos.line as usize)]
+    let prev_lines_chars: usize = line_strings[..screen_pos.line]
         .iter()
         .map(String::len)
         .sum();
     return AbsPosition::new(
         screen_pos.item_id,
-        prev_lines_chars as i16
+        prev_lines_chars
             + min(
                 screen_pos.col,
-                line_strings[screen_pos.line as usize].chars().count() as i16 - 1,
+                line_strings[screen_pos.line].chars().count() - 1,
             ),
     );
 }
