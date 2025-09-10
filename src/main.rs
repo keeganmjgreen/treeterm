@@ -12,8 +12,8 @@ use std::{
 mod item;
 mod manager;
 mod navigation;
-mod tree;
 mod text_wrapping;
+mod tree;
 
 use crate::{
     item::Item,
