@@ -19,9 +19,26 @@ impl Tree {
         tree.child_relationships.insert(ROOT_ID, Vec::new());
         return tree;
     }
+    pub fn next_item_id(&self) -> ItemId {
+        return self.items.keys().max().unwrap() + 1;
+    }
     pub fn add_item(&mut self, item: Item, item_id: ItemId, parent_id: ItemId) {
+        self.insert_item(
+            item,
+            item_id,
+            self.get_child_ids(parent_id).len(),
+            parent_id,
+        );
+    }
+    pub fn insert_item(
+        &mut self,
+        item: Item,
+        item_id: ItemId,
+        child_index: usize,
+        parent_id: ItemId,
+    ) {
         self.set_item(item_id, item);
-        self.set_parent(item_id, parent_id);
+        self.set_parent(item_id, child_index, parent_id);
         self.child_relationships.insert(item_id, Vec::new());
     }
     pub fn get_item(&self, item_id: ItemId) -> Item {
@@ -58,12 +75,21 @@ impl Tree {
     pub fn get_parent_id(&self, item_id: ItemId) -> Option<&ItemId> {
         return self.parent_relationships.get(&item_id);
     }
-    pub fn set_parent(&mut self, child_id: ItemId, parent_id: ItemId) {
+    pub fn set_parent(&mut self, child_id: ItemId, child_index: usize, parent_id: ItemId) {
         self.parent_relationships.insert(child_id, parent_id);
         self.child_relationships
             .get_mut(&parent_id)
             .unwrap()
-            .push(child_id);
+            .insert(child_index, child_id);
+    }
+    pub fn get_child_index(&self, item_id: ItemId) -> usize {
+        return self
+            .child_relationships
+            .get(self.get_parent_id(item_id).unwrap())
+            .unwrap()
+            .iter()
+            .position(|&child_id| child_id == item_id)
+            .unwrap();
     }
     pub fn get_child_ids(&self, item_id: ItemId) -> Vec<ItemId> {
         return self.child_relationships.get(&item_id).unwrap().clone();

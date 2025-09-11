@@ -139,6 +139,14 @@ fn main() -> io::Result<()> {
                 mgr.insert_char(ch);
                 mgr.redraw();
             } else if let Event::Key(KeyEvent {
+                code: KeyCode::Enter,
+                kind: KeyEventKind::Press,
+                ..
+            }) = event
+            {
+                mgr.enter();
+                mgr.redraw();
+            } else if let Event::Key(KeyEvent {
                 code: KeyCode::Backspace,
                 kind: KeyEventKind::Press,
                 ..

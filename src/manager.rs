@@ -324,6 +324,29 @@ impl Manager {
         self.set_abs_pos(&curr_abs_pos);
     }
 
+    pub fn enter(&mut self) {
+        let curr_abs_pos = self.get_abs_pos();
+        let curr_item_id = curr_abs_pos.item_id;
+        let mut curr_item = self.tree.get_item(curr_item_id);
+        self.tree.set_item(curr_item_id, curr_item.clone());
+        let new_item = Item::new(&curr_item.content[curr_abs_pos.char..], false);
+        let new_item_id = self.tree.next_item_id();
+        if curr_item.folded | (self.tree.get_child_ids(curr_item_id).len() == 0) {
+            self.tree.insert_item(
+                new_item,
+                new_item_id,
+                self.tree.get_child_index(curr_item_id) + 1,
+                *self.tree.get_parent_id(curr_item_id).unwrap(),
+            );
+        } else {
+            self.tree
+                .insert_item(new_item, new_item_id, 0, curr_item_id);
+        }
+        curr_item.content = curr_item.content[..curr_abs_pos.char].to_string();
+        self.tree.set_item(curr_item_id, curr_item);
+        self.move_horizontally(HorizDir::Right);
+    }
+
     pub fn backspace(&mut self) {
         let curr_item_id = self.curr_screen_pos.item_id;
         let mut curr_abs_pos = self.get_abs_pos();
@@ -343,7 +366,11 @@ impl Manager {
                 self.tree.set_item(prev_item_id.unwrap(), prev_item);
                 for child_id in curr_item_child_ids {
                     self.tree.make_orphan(child_id);
-                    self.tree.set_parent(child_id, prev_item_id.unwrap());
+                    self.tree.set_parent(
+                        child_id,
+                        self.tree.get_child_ids(prev_item_id.unwrap()).len(),
+                        prev_item_id.unwrap(),
+                    );
                 }
                 self.tree.del_item(curr_item_id);
             }
