@@ -247,9 +247,10 @@ impl Manager {
         let child_ids_of_parent = self.tree.get_child_ids(parent_id);
         let curr_item_index = child_ids_of_parent
             .iter()
-            .position(|&child_id| child_id == self.curr_screen_pos.item_id).unwrap();
+            .position(|&child_id| child_id == self.curr_screen_pos.item_id)
+            .unwrap();
         if curr_item_index == 0 {
-            return None;   
+            return None;
         };
         return Some(*child_ids_of_parent.get(curr_item_index - 1).unwrap());
     }
@@ -419,6 +420,27 @@ impl Manager {
             prev_sibling_id.unwrap(),
         );
         self.unfold(prev_sibling_id);
+    }
+
+    pub fn unindent(&mut self) {
+        let curr_item_id = self.curr_screen_pos.item_id;
+        let parent_id = *self.tree.get_parent_id(curr_item_id).unwrap();
+        if parent_id == self.breadcrumbs.tip() {
+            return;
+        }
+        let tree = self.tree.clone();
+        let grandparent_id = tree.get_parent_id(parent_id);
+        if grandparent_id.is_none() {
+            return;
+        }
+        let child_ids_of_grandparent = tree.get_child_ids(*grandparent_id.unwrap());
+        let parent_index = child_ids_of_grandparent
+            .iter()
+            .position(|&child_id| child_id == parent_id)
+            .unwrap();
+        self.tree.make_orphan(curr_item_id);
+        self.tree
+            .set_parent(curr_item_id, parent_index + 1, *grandparent_id.unwrap());
     }
 }
 

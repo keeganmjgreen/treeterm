@@ -4,6 +4,7 @@ use crate::item::{Item, ItemId};
 
 pub const ROOT_ID: ItemId = 0;
 
+#[derive(Clone)]
 pub struct Tree {
     items: HashMap<ItemId, Item>,
     parent_relationships: HashMap<ItemId, ItemId>,

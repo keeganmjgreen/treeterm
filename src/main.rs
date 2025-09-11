@@ -162,6 +162,14 @@ fn main() -> io::Result<()> {
             {
                 mgr.indent();
                 mgr.redraw();
+            } else if let Event::Key(KeyEvent {
+                code: KeyCode::BackTab,
+                kind: KeyEventKind::Press,
+                ..
+            }) = event
+            {
+                mgr.unindent();
+                mgr.redraw();
             }
         }
     }
