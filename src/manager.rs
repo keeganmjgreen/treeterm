@@ -141,6 +141,10 @@ impl Manager {
         return get_line_strings(&self.tree, item_id, indent_level);
     }
 
+    fn get_item_depth(&self, item_id: ItemId) -> i8 {
+        return get_item_depth(&self.tree, item_id);
+    }
+
     /* Methods for moving about the tree. */
 
     pub fn move_horizontally(&mut self, direction: HorizDir) {
@@ -352,24 +356,28 @@ impl Manager {
         let mut curr_abs_pos = self.get_abs_pos();
         if curr_abs_pos.char == 0 {
             let curr_item_child_ids = self.tree.get_child_ids(curr_item_id);
-            let prev_item_id = self.find_adjacent_item(&VertDir::Prev);
-            if prev_item_id.is_none() {
+            let maybe_prev_item_id = self.find_adjacent_item(&VertDir::Prev);
+            if maybe_prev_item_id.is_none() {
                 return;
             }
-            let mut prev_item = self.tree.get_item(prev_item_id.unwrap());
-            let prev_item_child_ids = self.tree.get_child_ids(prev_item_id.unwrap());
-            if (curr_item_child_ids.len() == 0) | (prev_item_child_ids.len() == 0) {
+            let prev_item_id = maybe_prev_item_id.unwrap();
+            let mut prev_item = self.tree.get_item(prev_item_id);
+            let prev_item_child_ids = self.tree.get_child_ids(prev_item_id);
+            if (curr_item_child_ids.len() == 0)
+                | (prev_item_child_ids.len() == 0)
+                    & (self.get_item_depth(curr_item_id) == self.get_item_depth(prev_item_id))
+            {
                 self.move_horizontally(HorizDir::Left);
                 prev_item
                     .content
                     .push_str(self.tree.get_item(curr_item_id).content.as_str());
-                self.tree.set_item(prev_item_id.unwrap(), prev_item);
+                self.tree.set_item(prev_item_id, prev_item);
                 for child_id in curr_item_child_ids {
                     self.tree.make_orphan(child_id);
                     self.tree.set_parent(
                         child_id,
-                        self.tree.get_child_ids(prev_item_id.unwrap()).len(),
-                        prev_item_id.unwrap(),
+                        self.tree.get_child_ids(prev_item_id).len(),
+                        prev_item_id,
                     );
                 }
                 self.tree.del_item(curr_item_id);
