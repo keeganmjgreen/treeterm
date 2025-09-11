@@ -324,10 +324,29 @@ impl Manager {
         self.set_abs_pos(&curr_abs_pos);
     }
 
-    pub fn remove_char(&mut self) {
+    pub fn backspace(&mut self) {
         let curr_item_id = self.curr_screen_pos.item_id;
         let mut curr_abs_pos = self.get_abs_pos();
         if curr_abs_pos.char == 0 {
+            let curr_item_child_ids = self.tree.get_child_ids(curr_item_id);
+            let prev_item_id = self.find_adjacent_item(&VertDir::Prev);
+            if prev_item_id.is_none() {
+                return;
+            }
+            let mut prev_item = self.tree.get_item(prev_item_id.unwrap());
+            let prev_item_child_ids = self.tree.get_child_ids(prev_item_id.unwrap());
+            if (curr_item_child_ids.len() == 0) | (prev_item_child_ids.len() == 0) {
+                self.move_horizontally(HorizDir::Left);
+                prev_item
+                    .content
+                    .push_str(self.tree.get_item(curr_item_id).content.as_str());
+                self.tree.set_item(prev_item_id.unwrap(), prev_item);
+                for child_id in curr_item_child_ids {
+                    self.tree.make_orphan(child_id);
+                    self.tree.set_parent(child_id, prev_item_id.unwrap());
+                }
+                self.tree.del_item(curr_item_id);
+            }
             return;
         }
         let mut curr_item = self.tree.get_item(curr_item_id);

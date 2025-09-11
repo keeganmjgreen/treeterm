@@ -20,12 +20,8 @@ impl Tree {
         return tree;
     }
     pub fn add_item(&mut self, item: Item, item_id: ItemId, parent_id: ItemId) {
-        self.items.insert(item_id, item);
-        self.parent_relationships.insert(item_id, parent_id);
-        self.child_relationships
-            .get_mut(&parent_id)
-            .unwrap()
-            .push(item_id);
+        self.set_item(item_id, item);
+        self.set_parent(item_id, parent_id);
         self.child_relationships.insert(item_id, Vec::new());
     }
     pub fn get_item(&self, item_id: ItemId) -> Item {
@@ -34,8 +30,40 @@ impl Tree {
     pub fn set_item(&mut self, item_id: ItemId, item: Item) {
         self.items.insert(item_id, item);
     }
+    pub fn del_item(&mut self, item_id: ItemId) {
+        self.items.remove(&item_id);
+        self.make_orphan(item_id);
+        let child_ids = self.get_child_ids(item_id);
+        for child_id in child_ids {
+            self.del_item(child_id);
+        }
+    }
+    pub fn make_orphan(&mut self, item_id: i32) {
+        let parent_id = self.parent_relationships.remove(&item_id);
+        if parent_id.is_some() {
+            let mut sibling_ids = self
+                .child_relationships
+                .get(&parent_id.unwrap())
+                .unwrap()
+                .clone();
+            sibling_ids = sibling_ids
+                .iter()
+                .filter(|&&child_id| child_id != item_id)
+                .map(|&child_id| child_id)
+                .collect();
+            self.child_relationships
+                .insert(parent_id.unwrap(), sibling_ids);
+        }
+    }
     pub fn get_parent_id(&self, item_id: ItemId) -> Option<&ItemId> {
         return self.parent_relationships.get(&item_id);
+    }
+    pub fn set_parent(&mut self, child_id: ItemId, parent_id: ItemId) {
+        self.parent_relationships.insert(child_id, parent_id);
+        self.child_relationships
+            .get_mut(&parent_id)
+            .unwrap()
+            .push(child_id);
     }
     pub fn get_child_ids(&self, item_id: ItemId) -> Vec<ItemId> {
         return self.child_relationships.get(&item_id).unwrap().clone();

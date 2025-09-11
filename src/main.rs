@@ -144,7 +144,7 @@ fn main() -> io::Result<()> {
                 ..
             }) = event
             {
-                mgr.remove_char();
+                mgr.backspace();
                 mgr.redraw();
             }
         }
