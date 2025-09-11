@@ -56,21 +56,15 @@ impl Tree {
         }
     }
     pub fn make_orphan(&mut self, item_id: i32) {
-        let parent_id = self.parent_relationships.remove(&item_id);
-        if parent_id.is_some() {
-            let mut sibling_ids = self
-                .child_relationships
-                .get(&parent_id.unwrap())
-                .unwrap()
-                .clone();
-            sibling_ids = sibling_ids
-                .iter()
-                .filter(|&&child_id| child_id != item_id)
-                .map(|&child_id| child_id)
-                .collect();
-            self.child_relationships
-                .insert(parent_id.unwrap(), sibling_ids);
-        }
+        let parent_id = self.parent_relationships.remove(&item_id).unwrap();
+        let mut child_ids_of_parent = self.get_child_ids(parent_id);
+        child_ids_of_parent = child_ids_of_parent
+            .iter()
+            .filter(|&&child_id| child_id != item_id)
+            .map(|&child_id| child_id)
+            .collect();
+        self.child_relationships
+            .insert(parent_id, child_ids_of_parent);
     }
     pub fn get_parent_id(&self, item_id: ItemId) -> Option<&ItemId> {
         return self.parent_relationships.get(&item_id);
