@@ -239,6 +239,21 @@ impl Manager {
         return Some(other_item_id);
     }
 
+    fn find_prev_sibling(&self) -> Option<ItemId> {
+        let parent_id = *self
+            .tree
+            .get_parent_id(self.curr_screen_pos.item_id)
+            .unwrap();
+        let child_ids_of_parent = self.tree.get_child_ids(parent_id);
+        let curr_item_index = child_ids_of_parent
+            .iter()
+            .position(|&child_id| child_id == self.curr_screen_pos.item_id).unwrap();
+        if curr_item_index == 0 {
+            return None;   
+        };
+        return Some(*child_ids_of_parent.get(curr_item_index - 1).unwrap());
+    }
+
     fn item_to_flat_list(&self, item_id: ItemId) -> Vec<ItemId> {
         let child_ids = self.tree.get_child_ids(item_id);
         let mut flat_list = Vec::new();
@@ -261,7 +276,7 @@ impl Manager {
         }
         let curr_abs_pos = self.get_abs_pos();
         self.breadcrumbs.push(self.curr_screen_pos.item_id);
-        self.unfold();
+        self.unfold(None);
         self.set_abs_pos(&curr_abs_pos);
     }
 
@@ -306,14 +321,14 @@ impl Manager {
         self.curr_screen_pos = ScreenPosition::new(parent_id, 0, 0, parent_n_lines);
     }
 
-    pub fn unfold(&mut self) {
-        let curr_item_id = self.curr_screen_pos.item_id;
-        let mut curr_item = self.tree.get_item(curr_item_id);
+    pub fn unfold(&mut self, maybe_item_id: Option<ItemId>) {
+        let item_id = maybe_item_id.unwrap_or(self.curr_screen_pos.item_id);
+        let mut curr_item = self.tree.get_item(item_id);
         if !curr_item.folded {
             return;
         }
         curr_item.folded = false;
-        self.tree.set_item(curr_item_id, curr_item);
+        self.tree.set_item(item_id, curr_item);
     }
 
     /* Methods for editing text. */
@@ -389,6 +404,21 @@ impl Manager {
         self.tree.set_item(curr_item_id, curr_item);
         curr_abs_pos.char -= 1;
         self.set_abs_pos(&curr_abs_pos);
+    }
+
+    pub fn indent(&mut self) {
+        let prev_sibling_id = self.find_prev_sibling();
+        if prev_sibling_id.is_none() {
+            return;
+        }
+        let curr_item_id = self.curr_screen_pos.item_id;
+        self.tree.make_orphan(curr_item_id);
+        self.tree.set_parent(
+            curr_item_id,
+            self.tree.get_child_ids(prev_sibling_id.unwrap()).len(),
+            prev_sibling_id.unwrap(),
+        );
+        self.unfold(prev_sibling_id);
     }
 }
 

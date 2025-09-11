@@ -104,7 +104,7 @@ fn main() -> io::Result<()> {
                 ..
             }) = event
             {
-                mgr.unfold();
+                mgr.unfold(None);
                 mgr.redraw();
             } else if let Event::Key(KeyEvent {
                 code: KeyCode::Left,
@@ -153,6 +153,14 @@ fn main() -> io::Result<()> {
             }) = event
             {
                 mgr.backspace();
+                mgr.redraw();
+            } else if let Event::Key(KeyEvent {
+                code: KeyCode::Tab,
+                kind: KeyEventKind::Press,
+                ..
+            }) = event
+            {
+                mgr.indent();
                 mgr.redraw();
             }
         }
