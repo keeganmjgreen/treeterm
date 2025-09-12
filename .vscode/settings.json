@@ -5,7 +5,8 @@
         "Horiz",
         "Queueable",
         "textwrap",
-        "treeterm"
+        "treeterm",
+        "xmltree"
     ],
     "editor.guides.indentation": false,
     "editor.rulers": [],

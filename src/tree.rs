@@ -1,4 +1,6 @@
-use std::collections::HashMap;
+use std::{collections::HashMap, fs::File};
+
+use xmltree::Element;
 
 use crate::item::{Item, ItemId};
 
@@ -20,8 +22,43 @@ impl Tree {
         tree.child_relationships.insert(ROOT_ID, Vec::new());
         return tree;
     }
+    pub fn from_opml() -> Self {
+        let mut tree = Tree::new();
+        let ancestors = xmltree::Element::parse(
+            File::open("/home/keegan_green/Downloads/treeterm.opml").unwrap(),
+        )
+        .unwrap()
+        .get_child("body")
+        .unwrap()
+        .children
+        .clone();
+        for ancestor in ancestors {
+            tree.add_xml_element(&ancestor.as_element().unwrap(), ROOT_ID);
+        }
+        return tree;
+    }
+    fn add_xml_element(&mut self, element: &Element, parent_id: ItemId) {
+        let item = Item::new(
+            element.attributes.get("text").unwrap(),
+            match element
+                .attributes
+                .get("collapsed")
+                .unwrap_or(&String::from("false"))
+                .as_str()
+            {
+                "true" => true,
+                "false" => false,
+                _ => panic!(),
+            },
+        );
+        let item_id = self.next_item_id();
+        self.add_item(item, item_id, parent_id);
+        for child in element.children.clone() {
+            self.add_xml_element(child.as_element().unwrap(), item_id);
+        }
+    }
     pub fn next_item_id(&self) -> ItemId {
-        return self.items.keys().max().unwrap() + 1;
+        return self.items.keys().max().unwrap_or(&ROOT_ID) + 1;
     }
     pub fn add_item(&mut self, item: Item, item_id: ItemId, parent_id: ItemId) {
         self.insert_item(
