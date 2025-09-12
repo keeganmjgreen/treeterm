@@ -484,6 +484,8 @@ impl Manager {
     }
 
     pub fn indent(&mut self) {
+        let curr_abs_pos = self.get_abs_pos();
+
         let prev_sibling_id = self.find_prev_sibling();
         if prev_sibling_id.is_none() {
             return;
@@ -496,9 +498,13 @@ impl Manager {
             prev_sibling_id.unwrap(),
         );
         self.unfold(prev_sibling_id);
+
+        self.set_abs_pos(&curr_abs_pos);
     }
 
     pub fn unindent(&mut self) {
+        let curr_abs_pos = self.get_abs_pos();
+
         let curr_item_id = self.curr_screen_pos.item_id;
         let parent_id = *self.tree.get_parent_id(curr_item_id).unwrap();
         if parent_id == self.breadcrumbs.tip() {
@@ -517,6 +523,8 @@ impl Manager {
         self.tree.make_orphan(curr_item_id);
         self.tree
             .set_parent(curr_item_id, parent_index + 1, *grandparent_id.unwrap());
+
+        self.set_abs_pos(&curr_abs_pos);
 
         let n_line_strings = self.get_line_strings(curr_item_id).len();
         if self.viewport_top.line > n_line_strings - 1 {
