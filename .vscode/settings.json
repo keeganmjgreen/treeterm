@@ -9,5 +9,5 @@
     ],
     "editor.guides.indentation": false,
     "editor.rulers": [],
-    "zenMode.hideLineNumbers": false
+    "zenMode.hideLineNumbers": true
 }

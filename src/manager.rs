@@ -442,6 +442,26 @@ impl Manager {
         self.tree
             .set_parent(curr_item_id, parent_index + 1, *grandparent_id.unwrap());
     }
+
+    pub fn move_item_vertically(&mut self, direction: VertDir) {
+        let curr_item_id = self.curr_screen_pos.item_id;
+        let parent_id = *self.tree.get_parent_id(curr_item_id).unwrap();
+        let child_ids_of_parent = self.tree.get_child_ids(parent_id);
+        let mut curr_item_index = child_ids_of_parent
+            .iter()
+            .position(|&child_id| child_id == curr_item_id)
+            .unwrap() as i16;
+        curr_item_index = match direction {
+            VertDir::Prev => curr_item_index - 1,
+            VertDir::Next => curr_item_index + 1,
+        };
+        if (curr_item_index < 0) | (curr_item_index >= child_ids_of_parent.len() as i16) {
+            return;
+        }
+        self.tree.make_orphan(curr_item_id);
+        self.tree
+            .set_parent(curr_item_id, curr_item_index as usize, parent_id);
+    }
 }
 
 fn abs_pos_to_screen_pos(

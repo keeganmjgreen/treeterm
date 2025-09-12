@@ -55,6 +55,24 @@ fn main() -> io::Result<()> {
         if poll(Duration::from_millis(500))? {
             let event = event::read()?;
             if let Event::Key(KeyEvent {
+                modifiers: KeyModifiers::SHIFT,
+                code: KeyCode::Down,
+                kind: KeyEventKind::Press,
+                ..
+            }) = event
+            {
+                mgr.move_item_vertically(VertDir::Next);
+                mgr.redraw();
+            } else if let Event::Key(KeyEvent {
+                modifiers: KeyModifiers::SHIFT,
+                code: KeyCode::Up,
+                kind: KeyEventKind::Press,
+                ..
+            }) = event
+            {
+                mgr.move_item_vertically(VertDir::Prev);
+                mgr.redraw();
+            } else if let Event::Key(KeyEvent {
                 code: KeyCode::Up,
                 kind: KeyEventKind::Press,
                 ..
