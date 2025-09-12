@@ -45,10 +45,6 @@ impl Manager {
         return mgr;
     }
 
-    pub fn add_item(&mut self, item: Item, item_id: ItemId, parent_id: ItemId) {
-        self.tree.add_item(item, item_id, parent_id);
-    }
-
     /* Methods for working with absolute positioning. */
 
     fn get_abs_pos(&self) -> AbsPosition {
