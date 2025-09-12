@@ -3,31 +3,46 @@ use crate::{
     navigation::{AbsPosition, Breadcrumbs, ScreenPosition},
     text_wrapping::wrap_text,
     tree::{ROOT_ID, Tree},
+    utils::flatten_btreemap,
 };
 use crossterm::{
     QueueableCommand,
     cursor::MoveTo,
-    style::{PrintStyledContent, StyledContent, Stylize},
+    style::{Print, PrintStyledContent, StyledContent, Stylize},
     terminal::{Clear, ClearType, size},
 };
 use std::{
     cmp::{max, min},
+    collections::BTreeMap,
     io::stdout,
 };
+
+type Textline = Vec<StyledContent<String>>;
 
 pub struct Manager {
     tree: Tree,
     curr_screen_pos: ScreenPosition,
+    viewport_top: ScreenPosition,
+    viewport_bottom: Option<ScreenPosition>,
     breadcrumbs: Breadcrumbs,
 }
 impl Manager {
-    pub fn new(tree: Tree, initial_abs_pos: AbsPosition, breadcrumbs: Breadcrumbs) -> Self {
+    pub fn new(
+        tree: Tree,
+        initial_abs_pos: AbsPosition,
+        initial_scroll_pos: ScreenPosition,
+        breadcrumbs: Breadcrumbs,
+    ) -> Self {
         let current_screen_pos = abs_pos_to_screen_pos(&tree, &breadcrumbs, &initial_abs_pos);
-        Self {
+        let mut mgr = Self {
             tree,
             curr_screen_pos: current_screen_pos,
+            viewport_top: initial_scroll_pos,
+            viewport_bottom: None,
             breadcrumbs,
-        }
+        };
+        mgr.redraw();
+        return mgr;
     }
 
     pub fn add_item(&mut self, item: Item, item_id: ItemId, parent_id: ItemId) {
@@ -46,32 +61,56 @@ impl Manager {
 
     /* Methods for rendering the tree. */
 
-    pub fn redraw(&self) {
+    pub fn redraw(&mut self) {
         let _ = stdout()
             .queue(Clear(ClearType::All))
             .unwrap()
             .queue(MoveTo(0, 0));
-        let styled_contents = self.item_to_string(self.breadcrumbs.tip(), &self.curr_screen_pos);
-        for styled_content in styled_contents {
-            let _ = stdout().queue(PrintStyledContent(styled_content));
+        let textlines_by_item = self.item_to_string(self.breadcrumbs.tip(), &self.curr_screen_pos);
+        let textlines_by_item_line_pair = flatten_btreemap(textlines_by_item);
+        let curr_line_index = textlines_by_item_line_pair
+            .iter()
+            .position(|((item_id, line), _)| {
+                (*item_id == self.viewport_top.item_id) & (*line == self.viewport_top.line)
+            })
+            .unwrap();
+        let textlines: Vec<Textline> = textlines_by_item_line_pair.clone().into_values().collect();
+        let textlines_at_or_below_curr_line = textlines[curr_line_index..].to_vec();
+        let mut n_lines_to_display = size().unwrap().1 as usize - 1;
+        if n_lines_to_display > textlines_at_or_below_curr_line.len() {
+            n_lines_to_display = textlines_at_or_below_curr_line.len();
         }
+        let textlines_on_screen = textlines_at_or_below_curr_line[..n_lines_to_display].to_vec();
+        for textline in textlines_on_screen {
+            for styled_content in textline {
+                let _ = stdout().queue(PrintStyledContent(styled_content.clone()));
+            }
+            let _ = stdout().queue(Print("\r\n"));
+        }
+        let item_line_pairs: Vec<(i32, usize)> = textlines_by_item_line_pair.into_keys().collect();
+        let last_item_line_pair = item_line_pairs[curr_line_index + n_lines_to_display - 1];
+        self.viewport_bottom = Some(ScreenPosition::new(
+            last_item_line_pair.0,
+            last_item_line_pair.1,
+            0,
+        ));
     }
 
     fn item_to_string(
         &self,
         item_id: ItemId,
         screen_pos: &ScreenPosition,
-    ) -> Vec<StyledContent<String>> {
-        let mut styled_contents: Vec<StyledContent<String>> = Vec::new();
+    ) -> BTreeMap<ItemId, Vec<Textline>> {
+        let mut textlines_by_item: BTreeMap<ItemId, Vec<Textline>> = BTreeMap::new();
         if item_id == ROOT_ID {
             let ancestor_ids = self.tree.get_child_ids(item_id);
             for ancestor_id in ancestor_ids {
-                styled_contents.extend(self._item_to_string(ancestor_id, 1, screen_pos));
+                textlines_by_item.extend(self._item_to_string(ancestor_id, 1, screen_pos));
             }
         } else {
-            styled_contents.extend(self._item_to_string(item_id, 0, screen_pos));
+            textlines_by_item.extend(self._item_to_string(item_id, 0, screen_pos));
         }
-        return styled_contents;
+        return textlines_by_item;
     }
 
     fn _item_to_string(
@@ -79,13 +118,15 @@ impl Manager {
         item_id: ItemId,
         indent_level: i8,
         screen_pos: &ScreenPosition,
-    ) -> Vec<StyledContent<String>> {
+    ) -> BTreeMap<ItemId, Vec<Textline>> {
         let item = self.tree.get_item(item_id);
         let child_ids = self.tree.get_child_ids(item_id);
         let line_strings = get_line_strings(&self.tree, item_id, indent_level);
-        let mut styled_contents: Vec<StyledContent<String>> = Vec::new();
+        let mut textlines_by_item: BTreeMap<ItemId, Vec<Textline>> = BTreeMap::new();
+        textlines_by_item.insert(item_id, Vec::new());
         for (i, line_string) in line_strings.iter().enumerate() {
-            styled_contents.push("   ".repeat(max(indent_level - 1, 0) as usize).stylize());
+            let mut line_contents = Vec::new();
+            line_contents.push("   ".repeat(max(indent_level - 1, 0) as usize).stylize());
             if i == 0 {
                 let bullet = if (indent_level == 0) & (item_id != ROOT_ID) {
                     "^"
@@ -94,22 +135,22 @@ impl Manager {
                 } else {
                     "-"
                 };
-                styled_contents.push(bullet.to_string().stylize());
+                line_contents.push(bullet.to_string().stylize());
                 let arrow = if item_id == screen_pos.item_id {
                     ">"
                 } else {
                     " "
                 };
-                styled_contents.push(arrow.to_string().stylize());
-                styled_contents.push(" ".to_string().stylize());
+                line_contents.push(arrow.to_string().stylize());
+                line_contents.push(" ".to_string().stylize());
             } else {
-                styled_contents.push("   ".to_string().stylize());
+                line_contents.push("   ".to_string().stylize());
             }
             if (item_id == screen_pos.item_id) && (i == screen_pos.line) {
                 let mut col = screen_pos.col;
                 col = min(col, line_strings[screen_pos.line].chars().count() - 1);
-                styled_contents.push(line_string[..col].to_string().stylize());
-                styled_contents.push(
+                line_contents.push(line_string[..col].to_string().stylize());
+                line_contents.push(
                     line_string
                         .chars()
                         .nth(col)
@@ -118,22 +159,25 @@ impl Manager {
                         .stylize()
                         .negative(),
                 );
-                styled_contents.push(line_string[(col + 1)..].to_string().stylize());
+                line_contents.push(line_string[(col + 1)..].to_string().stylize());
             } else {
-                styled_contents.push(line_string.clone().stylize());
+                line_contents.push(line_string.clone().stylize());
             }
-            styled_contents.push("\r\n".to_string().stylize());
+            textlines_by_item
+                .get_mut(&item_id)
+                .unwrap()
+                .push(line_contents);
         }
         if !item.folded {
             for child_id in child_ids {
-                styled_contents.extend(self._item_to_string(
+                textlines_by_item.extend(self._item_to_string(
                     child_id,
                     indent_level + 1,
                     screen_pos,
                 ));
             }
         }
-        return styled_contents;
+        return textlines_by_item;
     }
 
     fn get_line_strings(&self, item_id: ItemId) -> Vec<String> {
@@ -159,10 +203,13 @@ impl Manager {
             HorizDir::Left => at_first_char,
             HorizDir::Right => at_last_char,
         } {
-            let other_item_id = self.find_adjacent_item(match direction {
-                HorizDir::Left => &VertDir::Prev,
-                HorizDir::Right => &VertDir::Next,
-            });
+            let other_item_id = self.find_adjacent_item(
+                &self.curr_screen_pos,
+                match direction {
+                    HorizDir::Left => &VertDir::Prev,
+                    HorizDir::Right => &VertDir::Next,
+                },
+            );
             if other_item_id.is_none() {
                 return;
             }
@@ -188,42 +235,66 @@ impl Manager {
     }
 
     pub fn move_vertically(&mut self, direction: VertDir) {
-        let moving_within_item = match direction {
-            VertDir::Prev => self.curr_screen_pos.line > 0,
-            VertDir::Next => self.curr_screen_pos.line < self.curr_screen_pos.n_lines - 1,
+        let should_scroll = match direction {
+            VertDir::Prev => self.viewport_top.vertically_eq(&self.curr_screen_pos),
+            VertDir::Next => self
+                .viewport_bottom
+                .clone()
+                .unwrap()
+                .vertically_eq(&self.curr_screen_pos),
         };
-        if moving_within_item {
-            self.curr_screen_pos.line = match direction {
-                VertDir::Prev => self.curr_screen_pos.line - 1,
-                VertDir::Next => self.curr_screen_pos.line + 1,
-            }
-        } else {
-            self.move_to_adjacent_item(direction);
+        self.curr_screen_pos = self._move_vertically(&self.curr_screen_pos, &direction);
+        if should_scroll {
+            self.viewport_top = self._move_vertically(&self.viewport_top, &direction);
         }
     }
 
-    fn move_to_adjacent_item(&mut self, direction: VertDir) {
-        let other_item_id = self.find_adjacent_item(&direction);
+    fn _move_vertically(&self, screen_pos: &ScreenPosition, direction: &VertDir) -> ScreenPosition {
+        let moving_within_item = match direction {
+            VertDir::Prev => screen_pos.line > 0,
+            VertDir::Next => screen_pos.line < self.get_line_strings(screen_pos.item_id).len() - 1,
+        };
+        if moving_within_item {
+            let mut new_screen_pos = screen_pos.clone();
+            new_screen_pos.line = match direction {
+                VertDir::Prev => screen_pos.line - 1,
+                VertDir::Next => screen_pos.line + 1,
+            };
+            return new_screen_pos;
+        } else {
+            return self.move_to_adjacent_item(&screen_pos, &direction);
+        }
+    }
+
+    fn move_to_adjacent_item(
+        &self,
+        screen_pos: &ScreenPosition,
+        direction: &VertDir,
+    ) -> ScreenPosition {
+        let other_item_id = self.find_adjacent_item(&screen_pos, &direction);
         if other_item_id.is_none() {
-            return;
+            return screen_pos.clone();
         }
         let other_item_n_lines = self.get_line_strings(other_item_id.unwrap()).len();
-        self.curr_screen_pos = ScreenPosition::new(
+        return ScreenPosition::new(
             other_item_id.unwrap(),
             match direction {
                 VertDir::Prev => other_item_n_lines - 1,
                 VertDir::Next => 0,
             },
-            self.curr_screen_pos.col,
-            other_item_n_lines,
+            screen_pos.col,
         );
     }
 
-    fn find_adjacent_item(&self, direction: &VertDir) -> Option<ItemId> {
+    fn find_adjacent_item(
+        &self,
+        screen_pos: &ScreenPosition,
+        direction: &VertDir,
+    ) -> Option<ItemId> {
         let flat_list = self.item_to_flat_list(self.breadcrumbs.tip());
         let curr_item_index = flat_list
             .iter()
-            .position(|&item_id| item_id == self.curr_screen_pos.item_id)
+            .position(|&item_id| item_id == screen_pos.item_id)
             .unwrap() as i8;
         let other_item_index = match direction {
             VertDir::Prev => curr_item_index - 1,
@@ -279,6 +350,7 @@ impl Manager {
         self.breadcrumbs.push(self.curr_screen_pos.item_id);
         self.unfold(None);
         self.set_abs_pos(&curr_abs_pos);
+        self.viewport_top = self.curr_screen_pos.clone();
     }
 
     pub fn zoom_out(&mut self) {
@@ -318,8 +390,7 @@ impl Manager {
         if parent_id == ROOT_ID {
             return;
         }
-        let parent_n_lines = self.get_line_strings(parent_id).len();
-        self.curr_screen_pos = ScreenPosition::new(parent_id, 0, 0, parent_n_lines);
+        self.curr_screen_pos = ScreenPosition::new(parent_id, 0, 0);
     }
 
     pub fn unfold(&mut self, maybe_item_id: Option<ItemId>) {
@@ -372,7 +443,7 @@ impl Manager {
         let mut curr_abs_pos = self.get_abs_pos();
         if curr_abs_pos.char == 0 {
             let curr_item_child_ids = self.tree.get_child_ids(curr_item_id);
-            let maybe_prev_item_id = self.find_adjacent_item(&VertDir::Prev);
+            let maybe_prev_item_id = self.find_adjacent_item(&self.curr_screen_pos, &VertDir::Prev);
             if maybe_prev_item_id.is_none() {
                 return;
             }
@@ -485,7 +556,7 @@ fn abs_pos_to_screen_pos(
         line += 1;
         remaining_chars -= line_string.chars().count();
     }
-    return ScreenPosition::new(abs_pos.item_id, line, col, line_strings.len());
+    return ScreenPosition::new(abs_pos.item_id, line, col);
 }
 
 fn screen_pos_to_abs_pos(

@@ -12,20 +12,18 @@ impl AbsPosition {
     }
 }
 
+#[derive(Clone)]
 pub struct ScreenPosition {
     pub item_id: ItemId,
     pub line: usize,
     pub col: usize,
-    pub n_lines: usize,
 }
 impl ScreenPosition {
-    pub fn new(item_id: ItemId, line: usize, col: usize, n_lines: usize) -> Self {
-        Self {
-            item_id,
-            line,
-            col,
-            n_lines,
-        }
+    pub fn new(item_id: ItemId, line: usize, col: usize) -> Self {
+        Self { item_id, line, col }
+    }
+    pub fn vertically_eq(&self, other: &ScreenPosition) -> bool {
+        return (self.item_id == other.item_id) & (self.line == other.line);
     }
 }
 

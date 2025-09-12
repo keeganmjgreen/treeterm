@@ -14,20 +14,27 @@ mod manager;
 mod navigation;
 mod text_wrapping;
 mod tree;
+mod utils;
 
 use crate::{
     manager::{HorizDir, Manager, VertDir},
-    navigation::{AbsPosition, Breadcrumbs},
+    navigation::{AbsPosition, Breadcrumbs, ScreenPosition},
     tree::Tree,
 };
 
 fn main() -> io::Result<()> {
     let tree = Tree::from_opml();
-    let mut mgr = Manager::new(tree, AbsPosition::new(1, 0), Breadcrumbs::new());
 
     let _ = stdout().queue(Hide).unwrap().queue(EnterAlternateScreen);
     terminal::enable_raw_mode()?;
-    mgr.redraw();
+
+    let mut mgr = Manager::new(
+        tree,
+        AbsPosition::new(1, 0),
+        ScreenPosition::new(1, 0, 0),
+        Breadcrumbs::new(),
+    );
+
     loop {
         if poll(Duration::from_millis(500))? {
             let event = event::read()?;

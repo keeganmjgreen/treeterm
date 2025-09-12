@@ -1,9 +1,12 @@
 {
     "cSpell.words": [
+        "btreemap",
         "crossterm",
         "Deque",
         "Horiz",
         "Queueable",
+        "Textline",
+        "textlines",
         "textwrap",
         "treeterm",
         "xmltree"
