@@ -55,6 +55,20 @@ impl Manager {
         self.curr_screen_pos = abs_pos_to_screen_pos(&self.tree, &self.breadcrumbs, &abs_pos);
     }
 
+    fn possibly_scroll(&mut self, direction: &VertDir) {
+        let should_scroll = match direction {
+            VertDir::Prev => self.viewport_top.vertically_eq(&self.curr_screen_pos),
+            VertDir::Next => self
+                .viewport_bottom
+                .clone()
+                .unwrap()
+                .vertically_eq(&self.curr_screen_pos),
+        };
+        if should_scroll {
+            self.viewport_top = self._move_vertically(&self.viewport_top, &direction);
+        }
+    }
+
     /* Methods for rendering the tree. */
 
     pub fn redraw(&mut self) {
@@ -199,13 +213,11 @@ impl Manager {
             HorizDir::Left => at_first_char,
             HorizDir::Right => at_last_char,
         } {
-            let other_item_id = self.find_adjacent_item(
-                &self.curr_screen_pos,
-                match direction {
-                    HorizDir::Left => &VertDir::Prev,
-                    HorizDir::Right => &VertDir::Next,
-                },
-            );
+            let vertical_direction = match direction {
+                HorizDir::Left => &VertDir::Prev,
+                HorizDir::Right => &VertDir::Next,
+            };
+            let other_item_id = self.find_adjacent_item(&self.curr_screen_pos, vertical_direction);
             if other_item_id.is_none() {
                 return;
             }
@@ -220,6 +232,7 @@ impl Manager {
                 }
                 HorizDir::Right => 0,
             };
+            self.possibly_scroll(vertical_direction);
             self.set_abs_pos(&curr_abs_pos);
             return;
         }
@@ -231,18 +244,8 @@ impl Manager {
     }
 
     pub fn move_vertically(&mut self, direction: VertDir) {
-        let should_scroll = match direction {
-            VertDir::Prev => self.viewport_top.vertically_eq(&self.curr_screen_pos),
-            VertDir::Next => self
-                .viewport_bottom
-                .clone()
-                .unwrap()
-                .vertically_eq(&self.curr_screen_pos),
-        };
+        self.possibly_scroll(&direction);
         self.curr_screen_pos = self._move_vertically(&self.curr_screen_pos, &direction);
-        if should_scroll {
-            self.viewport_top = self._move_vertically(&self.viewport_top, &direction);
-        }
     }
 
     fn _move_vertically(&self, screen_pos: &ScreenPosition, direction: &VertDir) -> ScreenPosition {
@@ -408,7 +411,13 @@ impl Manager {
         curr_item.content.insert(curr_abs_pos.char, ch);
         self.tree.set_item(curr_item_id, curr_item);
         curr_abs_pos.char += 1;
+        let prev_screen_pos = self.curr_screen_pos.clone();
         self.set_abs_pos(&curr_abs_pos);
+        if (self.curr_screen_pos.line > prev_screen_pos.line)
+            & (prev_screen_pos.vertically_eq(&self.viewport_bottom.clone().unwrap()))
+        {
+            self.viewport_top = self._move_vertically(&self.viewport_top, &VertDir::Next);
+        }
     }
 
     pub fn enter(&mut self) {
@@ -508,6 +517,11 @@ impl Manager {
         self.tree.make_orphan(curr_item_id);
         self.tree
             .set_parent(curr_item_id, parent_index + 1, *grandparent_id.unwrap());
+
+        let n_line_strings = self.get_line_strings(curr_item_id).len();
+        if self.viewport_top.line > n_line_strings - 1 {
+            self.viewport_top.line = n_line_strings - 1;
+        }
     }
 
     pub fn move_item_vertically(&mut self, direction: VertDir) {
