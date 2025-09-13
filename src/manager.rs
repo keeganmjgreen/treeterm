@@ -357,6 +357,10 @@ impl Manager {
         if curr_item_id != self.breadcrumbs.tip() {
             let parent_id = *self.tree.get_parent_id(curr_item_id).unwrap();
             self.move_to_parent(parent_id);
+            if parent_id == ROOT_ID {
+                return;
+            }
+            self.viewport_top = ScreenPosition::new(parent_id, 0, 0);
             return;
         }
         let curr_abs_pos = self.get_abs_pos();
