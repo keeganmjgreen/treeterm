@@ -5,4 +5,5 @@ edition = "2024"
 
 [dependencies]
 crossterm = "0.29.0"
+indexmap = "2.11.1"
 xmltree = "0.11.0"

@@ -3,7 +3,7 @@ use crate::{
     navigation::{AbsPosition, Breadcrumbs, ScreenPosition},
     text_wrapping::wrap_text,
     tree::{ROOT_ID, Tree},
-    utils::flatten_btreemap,
+    utils::flatten_indexmap,
 };
 use crossterm::{
     QueueableCommand,
@@ -11,9 +11,9 @@ use crossterm::{
     style::{Print, PrintStyledContent, StyledContent, Stylize},
     terminal::{Clear, ClearType, size},
 };
+use indexmap::IndexMap;
 use std::{
     cmp::{max, min},
-    collections::BTreeMap,
     io::stdout,
 };
 
@@ -77,7 +77,7 @@ impl Manager {
             .unwrap()
             .queue(MoveTo(0, 0));
         let textlines_by_item = self.item_to_string(self.breadcrumbs.tip(), &self.curr_screen_pos);
-        let textlines_by_item_line_pair = flatten_btreemap(textlines_by_item);
+        let textlines_by_item_line_pair = flatten_indexmap(textlines_by_item);
         let curr_line_index = textlines_by_item_line_pair
             .iter()
             .position(|((item_id, line), _)| {
@@ -110,8 +110,8 @@ impl Manager {
         &self,
         item_id: ItemId,
         screen_pos: &ScreenPosition,
-    ) -> BTreeMap<ItemId, Vec<Textline>> {
-        let mut textlines_by_item: BTreeMap<ItemId, Vec<Textline>> = BTreeMap::new();
+    ) -> IndexMap<ItemId, Vec<Textline>> {
+        let mut textlines_by_item: IndexMap<ItemId, Vec<Textline>> = IndexMap::new();
         if item_id == ROOT_ID {
             let ancestor_ids = self.tree.get_child_ids(item_id);
             for ancestor_id in ancestor_ids {
@@ -128,11 +128,11 @@ impl Manager {
         item_id: ItemId,
         indent_level: i8,
         screen_pos: &ScreenPosition,
-    ) -> BTreeMap<ItemId, Vec<Textline>> {
+    ) -> IndexMap<ItemId, Vec<Textline>> {
         let item = self.tree.get_item(item_id);
         let child_ids = self.tree.get_child_ids(item_id);
         let line_strings = get_line_strings(&self.tree, item_id, indent_level);
-        let mut textlines_by_item: BTreeMap<ItemId, Vec<Textline>> = BTreeMap::new();
+        let mut textlines_by_item: IndexMap<ItemId, Vec<Textline>> = IndexMap::new();
         textlines_by_item.insert(item_id, Vec::new());
         for (i, line_string) in line_strings.iter().enumerate() {
             let mut line_contents = Vec::new();
